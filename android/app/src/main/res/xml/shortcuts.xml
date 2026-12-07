@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_preferences"
+        android:shortcutShortLabel="@string/shortcut_settings">
+        <intent
+            android:action="ph.sprint.intercom.SETTINGS"
+            android:targetPackage="ph.sprint.intercom"
+            android:targetClass="ph.sprint.intercom.MainActivity" />
+    </shortcut>
+</shortcuts>

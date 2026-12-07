@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "Y-SprintCom",
+  "short_name": "Y-SprintCom",
+  "description": "Live group voice, chat, music and map for riders. Join a room with a code and ride connected.",
+  "lang": "en-PH",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#063b9b",
+  "theme_color": "#063b9b",
+  "categories": [
+    "social",
+    "navigation",
+    "sports"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Join a room",
+      "short_name": "Join",
+      "url": "/",
+      "description": "Open Y-SprintCom and join your ride room"
+    }
+  ]
+}

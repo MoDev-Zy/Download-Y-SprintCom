@@ -1,0 +1,14 @@
+{
+  "name": "sprint-intercom",
+  "version": "1.8.1",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "hash": "node hash.js",
+    "lan": "LAN_MODE=1 node server.js",
+    "vendor": "node vendor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

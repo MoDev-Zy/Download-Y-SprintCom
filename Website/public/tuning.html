@@ -1,0 +1,2079 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Y-SprintCom Tuning</title>
+<meta name="theme-color" content="#041a6e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3fb;--card:#fff;--ink:#0a1a3a;--mute:#5a6785;--line:#d6dfef;--acc:#e4002b;--accSoft:rgba(228,0,43,.1);--grn:#1f9d55;--blu:#0033a0;--disc:#dfe7f5;--arm:#8fa3c7;--belt:#14213d;
+--e1:0 1px 2px rgba(0,33,115,.12),0 2px 6px rgba(0,33,115,.08);--e2:0 2px 6px rgba(0,33,115,.18),0 4px 12px rgba(0,33,115,.1);--e3:0 6px 16px rgba(0,33,115,.25),0 2px 4px rgba(0,33,115,.15);
+--bar:#0033a0;box-sizing:border-box}
+html{scroll-padding-top:72px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:1040px;margin:0 auto;padding:14px 14px 40px}
+
+/* splash */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#0a46c4 0%,#0033a0 55%,#001a52 100%);color:#fff;transition:opacity .5s ease,visibility .5s;text-align:center;padding:24px}
+#splash.hide{opacity:0;visibility:hidden}
+#splash .lg{width:150px;height:150px;border-radius:50%;object-fit:cover;background:#fff;border:5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:pop .8s cubic-bezier(.2,1.4,.4,1) both,float 2.4s ease-in-out .8s infinite}
+#splash h2{margin:6px 0 0;font:700 24px "Poppins","Roboto",sans-serif;letter-spacing:.2px}
+#splash p{margin:0;font-size:14px;opacity:.92;letter-spacing:.3px}
+#splash .bar{width:160px;height:5px;border-radius:5px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:14px}
+#splash .bar i{display:block;height:100%;width:0;background:#fff;border-radius:5px;animation:load 3s linear forwards}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes load{to{width:100%}}
+
+/* app bar */
+.appbar{position:sticky;top:0;z-index:50;background:var(--bar);box-shadow:var(--e2);padding-top:env(safe-area-inset-top,0px)}
+.appbar .in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 14px}
+.appbar img{width:42px;height:42px;border-radius:50%;object-fit:cover;box-shadow:var(--e1);background:var(--card)}
+.appbar h1{font:700 19px "Poppins","Roboto",sans-serif;margin:0;letter-spacing:-.01em;line-height:1.15}
+.appbar small{display:block;color:var(--mute);font-size:12px}
+.appbar .sp{flex:1}
+.pill{background:var(--accSoft);color:var(--acc);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500;white-space:nowrap}
+
+/* sponsor banner */
+.banner{margin:14px 0;background:var(--card);border-radius:20px;box-shadow:var(--e1);overflow:hidden;position:relative}
+.banner img{display:block;width:100%;height:auto;max-height:260px;object-fit:cover}
+.banner .tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;border-radius:999px;padding:3px 10px;backdrop-filter:blur(4px)}
+.sub{color:var(--mute);margin:0 0 14px;font-size:13.5px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px}.wrap{max-width:none;padding:10px 8px 32px}.grid>.card{min-width:0;padding:12px}}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--e1)}
+.card h2{font:600 15px "Poppins","Roboto",sans-serif;margin:0 0 10px}
+.stage{background:var(--bg);border-radius:16px;position:relative}
+.stage svg{display:block;width:100%;height:auto}
+.badge{position:absolute;top:10px;right:12px;font-size:12px;display:flex;gap:6px;align-items:center;background:var(--card);border-radius:999px;padding:3px 10px;box-shadow:var(--e1)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--grn)}
+.dot.slip{background:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.st5{grid-column:1/-1}}
+.st{background:var(--bg);border-radius:14px;padding:9px 12px}
+.st small{color:var(--mute);font-size:11.5px;display:block}
+.st b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:500}
+.st i{font-style:normal;color:var(--mute);font-size:11.5px;display:block}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--ink)}
+button{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;transition:box-shadow .2s,background .2s}
+button:hover{box-shadow:var(--e1)}
+button.on{background:var(--accSoft);color:var(--acc);border-color:var(--acc);font-weight:500}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500;padding:9px 22px;box-shadow:var(--e2)}
+button.go:hover{box-shadow:var(--e3)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
+select,input[type=number]{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;width:100%}
+select:hover,input[type=number]:hover{border-color:var(--mute)}
+label{display:block;font-size:12.5px;color:var(--mute);margin:12px 0 5px;font-weight:500}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:5px 11px;font-size:13px;border-radius:10px}
+.tip{font-size:13px;color:var(--mute);margin:10px 0 0;background:var(--accSoft);border-radius:12px;padding:9px 12px}
+canvas{width:100%;height:210px;display:block}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+td{padding:5px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.delta{font-size:11.5px}.up{color:var(--grn)}.dn{color:var(--acc)}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+.foot{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;color:var(--mute);font-size:12.5px;text-align:center}
+.foot img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.abtn{display:flex;align-items:center;gap:6px;background:var(--acc);border-color:var(--acc);color:#10182b;font-weight:500;padding:7px 16px;box-shadow:var(--e1)}
+.abtn:hover{box-shadow:var(--e2)}
+.abtn svg{width:18px;height:18px;fill:currentColor}
+@media(max-width:480px){.pill{display:none}}
+.scrim{position:fixed;inset:0;z-index:90;background:rgba(3,8,20,.7);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+.scrim.open{display:flex;animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dlg{width:100%;max-width:580px;max-height:90vh;overflow:auto;background:var(--card);border-radius:28px;box-shadow:var(--e3);animation:rise .28s cubic-bezier(.2,.9,.3,1) both}
+@keyframes rise{from{transform:translateY(24px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.dh{position:relative;text-align:center;padding:26px 20px 18px;background:linear-gradient(160deg,#1b4fa8 0%,#071735 75%);border-radius:28px 28px 0 0;color:#fff}
+.dh img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:var(--e2);background:#fff}
+.dh h3{font:700 19px "Poppins","Roboto",sans-serif;margin:10px 0 2px}
+.dh p{margin:0;font-size:13px;opacity:.9}
+.dx{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:0;font-size:20px;line-height:1}
+.db{padding:16px 20px 22px}
+.db h4{font:600 14px "Poppins","Roboto",sans-serif;margin:16px 0 8px;color:var(--acc)}
+.db h4:first-child{margin-top:0}
+.db p,.db li{font-size:14px;color:var(--ink);margin:0 0 6px}
+.db ol{padding-left:20px;margin:0}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facts div{background:var(--bg);border-radius:14px;padding:9px 12px}
+.facts small{display:block;color:var(--mute);font-size:11.5px}
+.facts b{font-weight:500;font-size:13.5px}
+.album{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.album figure{margin:0;border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--e1);cursor:zoom-in}
+.album img{display:block;width:100%;height:120px;object-fit:cover;transition:transform .3s}
+.album figure:hover img{transform:scale(1.06)}
+.album figcaption{font-size:12px;color:var(--mute);padding:6px 10px}
+.fbbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;background:var(--blu);color:#06142b;text-decoration:none;font-weight:500;border-radius:999px;padding:10px 16px;box-shadow:var(--e1)}
+.fbbtn:hover{box-shadow:var(--e2)}
+.lb{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:var(--e3)}
+.foot{background:#fff;border:1px solid color-mix(in srgb,var(--bk,#0033a0) 18%,#e6ebf5);border-radius:20px;padding:14px 18px;box-shadow:0 2px 0 color-mix(in srgb,var(--bk,#0033a0) 12%,#fff)}
+.foot img{width:40px;height:40px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.credit.cute{display:inline-block;background:color-mix(in srgb,var(--bk,#0033a0) 10%,#fff);color:var(--bk,#0033a0);border:1px solid color-mix(in srgb,var(--bk,#0033a0) 25%,#fff);border-radius:999px;padding:4px 14px;font-size:12.5px;font-weight:600}
+
+.pickrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:0 0 4px 4px}
+@media(max-width:420px){.pickrow{grid-template-columns:1fr}}
+.banner{max-width:560px;margin:14px auto;border:3px solid #fff;border-radius:26px;box-shadow:0 4px 0 color-mix(in srgb,var(--bk,#0033a0) 22%,#fff),var(--e1)}
+.banner img{max-height:85px}
+.credit{margin-top:6px;font:600 13px "Poppins","Roboto",sans-serif;color:var(--acc)}
+.foot{flex-direction:column}
+.foot .r{display:flex;align-items:center;gap:10px}
+.durbox{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:var(--mute)}
+.durbox label{margin:0;display:inline;font-weight:600;color:var(--blu)}
+.durbox input[type=number]{width:74px;padding:6px 8px;text-align:center;font-weight:600}
+/* rpm gauge + manual throttle */
+#ptab th{font-size:11px;color:var(--mute);font-weight:600;text-align:right;padding:3px 0;border-bottom:1px solid var(--line)}
+#etab th{font-size:11px;color:var(--mute);font-weight:600;padding:3px 0;border-bottom:1px solid var(--line)}
+#etab td,#etab th,#ptab td,#ptab th{text-align:right}#etab td:first-child,#etab th:first-child,#ptab td:first-child,#ptab th:first-child{text-align:left}
+#ptab tr.sel td,#etab tr.sel td{font-weight:700;color:var(--blu)}
+#gtab th{font-size:11px;color:var(--mute);font-weight:600;padding:3px 0;border-bottom:1px solid var(--line);text-align:right}
+#gtab td{text-align:right}#gtab td:first-child,#gtab th:first-child{text-align:left}
+#gtab tr.sel td{font-weight:700;color:var(--blu)}
+@keyframes rpmB{50%{opacity:.3}}
+.rpmblink{animation:rpmB .4s steps(2,end) infinite}
+@media(prefers-reduced-motion:reduce){.rpmblink{animation:none}}
+.st b.hi{color:var(--acc)}
+#manualPanel{display:none;margin-top:12px;background:var(--bg);border-radius:16px;padding:12px}
+.thr{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+button.grip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 24px 10px 14px;border-radius:40px;background:var(--blu);color:#fff;border:3px solid #001f66;font-size:15px;font-weight:700;letter-spacing:.4px;box-shadow:0 5px 0 #001f66,0 10px 16px rgba(0,33,115,.3)}
+button.grip:hover{background:#0a46c4}
+button.grip.down{background:var(--acc);border-color:#a80020;transform:translateY(4px);box-shadow:0 1px 0 #a80020}
+button.grip svg{width:52px;height:52px;flex:none}
+button.grip small{display:block;font-weight:500;opacity:.85;font-size:11.5px;letter-spacing:0}
+.thinfo{flex:1;min-width:150px}
+.thbar{height:12px;border-radius:6px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.thbar i{display:block;height:100%;width:0;background:var(--blu)}
+.throw{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.throw b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* Petron-style white / blue / red theme + bolder buttons */
+.appbar{background:linear-gradient(90deg,#002a80,#0033a0 60%,#0a46c4);border-bottom:4px solid var(--acc);color:#fff}
+.appbar h1{color:#fff}
+.appbar small{color:rgba(255,255,255,.82)}
+.appbar img{border:2px solid #fff}
+.pill{background:rgba(255,255,255,.18);color:#fff}
+button{font-weight:600;background:#fff;color:var(--blu);border:2px solid var(--blu);box-shadow:0 3px 0 rgba(0,33,115,.25);transition:transform .08s,box-shadow .08s,background .15s}
+button:hover{background:#eef3fb;box-shadow:0 3px 0 rgba(0,33,115,.35)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,33,115,.25)}
+button.on,.chips button.on{background:var(--blu);color:#fff;border-color:var(--blu);box-shadow:0 3px 0 #001f66}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:16px;padding:10px 30px;letter-spacing:.4px;box-shadow:0 4px 0 #a80020,0 8px 14px rgba(228,0,43,.3)}
+button.go:hover{background:#f0102f;box-shadow:0 4px 0 #a80020,0 10px 18px rgba(228,0,43,.4)}
+button.go:active{transform:translateY(3px);box-shadow:0 1px 0 #a80020}
+#reset{border-color:var(--acc);color:var(--acc);box-shadow:0 3px 0 rgba(168,0,32,.3)}
+#reset:hover{background:#fff1f3}
+.abtn{background:#fff;color:var(--blu);border-color:#fff;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.abtn:hover{background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.dx{background:rgba(255,255,255,.2);color:#fff;border:0;box-shadow:none}
+.dx:hover{background:rgba(255,255,255,.35);box-shadow:none}
+.fbbtn{background:var(--blu);color:#fff;font-weight:700;box-shadow:0 4px 0 #001f66}
+.fbbtn:hover{box-shadow:0 4px 0 #001f66,0 8px 14px rgba(0,51,160,.3)}
+.db h4{color:var(--blu)}
+.tip{background:rgba(0,51,160,.07);border-left:4px solid var(--acc)}
+.card h2{color:var(--blu)}
+.dn{color:var(--acc)}
+select,input[type=number]{border:2px solid var(--line)}
+select:focus,input[type=number]:focus{border-color:var(--blu)}
+input[type=range]{accent-color:var(--acc)}
+
+/* ===== responsive: phones, tablets, desktop ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+.wrap{max-width:1120px;padding:14px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+.appbar .in{max-width:1120px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+.appbar .in>div{min-width:0}
+.appbar h1,.appbar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar img,.abtn,.pill{flex:none}
+.grid{align-items:start;gap:16px}
+.card{min-width:0}
+.badge{top:calc(68.5% - 34px);bottom:auto;right:10px}
+.ctl{gap:10px 8px}
+.scrubrow{order:3;flex:1 1 100%;display:flex;align-items:center;gap:10px}
+.scrubrow input[type=range]{flex:1;min-width:0;height:30px}
+.durbox{order:4;flex:1 1 100%;margin-left:0;justify-content:flex-end}
+#snd{margin-left:auto}
+.chips button,button{min-height:36px}
+td:first-child{padding-right:12px;color:var(--mute)}
+td:last-child{overflow-wrap:anywhere}
+@media(min-width:821px){
+ .card{padding:18px}
+ canvas{height:250px}
+ .grid{grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr)}
+}
+@media(max-width:820px){
+ .wrap{padding-top:12px}
+ .banner{margin:12px 0;border-radius:16px}
+ canvas{height:200px}
+}
+@media(max-width:560px){
+ body{font-size:15px}
+ .card{padding:14px;border-radius:18px}
+ .appbar .in{gap:10px;padding-top:6px;padding-bottom:6px}
+ .appbar img{width:38px;height:38px}
+ .appbar h1{font-size:17px}
+ .appbar small{font-size:11.5px}
+ .abtn{padding:6px 12px}
+ .banner img{max-height:100px}
+ .stats{gap:8px}
+ .st{padding:8px 10px}.st b{font-size:20px}
+ .stage svg text{font-size:17px}
+ .stage svg #ratioTxt{font-size:19px}
+ .badge{font-size:11.5px}
+ button.go{padding:10px 24px}
+ select,input[type=number]{font-size:16px;min-height:44px}
+ .durbox{justify-content:space-between}
+ .durbox input[type=number]{min-height:40px}
+ .chips button{min-height:38px;padding:6px 12px}
+ #pcust{gap:6px!important}
+ canvas{height:180px}
+ .scrim{align-items:flex-end;padding:0}
+ .dlg{max-width:none;max-height:92vh;border-radius:24px 24px 0 0}
+ .dh{border-radius:24px 24px 0 0;padding:22px 16px 16px}
+ .db{padding:14px 16px calc(22px + env(safe-area-inset-bottom,0px))}
+ .album img{height:100px}
+ #splash h2{font-size:20px}
+ #splash .lg{width:120px;height:120px}
+}
+@media(max-width:360px){
+ .appbar small{display:none}
+ .stats{grid-template-columns:1fr 1fr}
+ .facts{grid-template-columns:1fr}
+ .album{grid-template-columns:1fr}
+}
+
+@media(max-width:560px){
+ .grid{gap:8px}
+ .grid>.card{padding:10px;border-radius:16px}
+ .card h2{font-size:13px}
+ .hint{font-size:10px;padding:4px 6px;margin-bottom:5px}
+ .chips button{min-height:34px;padding:5px 7px;font-size:12px;white-space:normal}
+ .st b{font-size:17px}
+ canvas{height:150px}
+ *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media(max-width:380px){
+ .grid{gap:6px}
+ .chips button{font-size:11px;padding:4px 6px;min-height:32px}
+ .card h2{font-size:12px}
+ canvas{height:130px}
+ .st b{font-size:15px}
+}
+/* cute mini info hints */
+.hint{display:flex;gap:6px;align-items:flex-start;margin:0 0 7px;padding:5px 9px;font-size:11px;line-height:1.4;color:#4a5a80;background:#f3f7ff;border:1px dashed #b9c8e6;border-radius:10px}
+.hint b{font-weight:600;color:var(--blu)}
+.hint .e{flex:none;font-size:12px;line-height:1.3}
+.hint.pk{background:#fff4f6;border-color:#f3b6c2}
+.hint.pk b{color:var(--acc)}
+.hint.gn{background:#f1fbf5;border-color:#a9dcbc}
+.hint.gn b{color:var(--grn)}
+.hint.yl{background:#fffaf0;border-color:#efd9a0}
+.hint.yl b{color:#a8730a}
+label+.hint{margin-top:0}
+.sethead{font-size:11.5px;color:var(--mute);margin:-4px 0 4px}
+
+/* expandable cute detail cards */
+details.more{margin:-2px 0 8px;font-size:11px;line-height:1.45;color:#4a5a80}
+details.more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid #b9c8e6;color:var(--blu);font-weight:600;font-size:11px;user-select:none;-webkit-user-select:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"▾";font-size:10px;transition:transform .2s}
+details.more[open]>summary::after{transform:rotate(180deg)}
+details.more>.mb{margin-top:6px;padding:8px 10px;background:#fbfcff;border:1px solid #dbe5f6;border-radius:12px;display:grid;gap:5px}
+details.more .r{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start}
+details.more .r>b{font-weight:600;color:var(--ink);white-space:nowrap}
+details.more .r>span{color:#4a5a80}
+details.more .t{margin:0;padding:5px 8px;border-radius:8px;background:#fff4f6;color:#7a2a3a}
+details.more .t b{color:var(--acc)}
+details.more .g{margin:0;padding:5px 8px;border-radius:8px;background:#f1fbf5;color:#1d6b3e}
+details.more .g b{color:var(--grn)}
+details.more .st2{margin:0;font-weight:600;color:var(--blu)}
+
+/* drag race */
+@keyframes rpop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+.pop{animation:rpop .35s ease-out;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.cw{--k:1}.cw.hype{--k:.62}
+.cw-p{animation:cwHop calc(var(--d) * var(--k)) ease-in-out infinite;animation-delay:var(--dl)}
+.cw-a{animation:cwL calc(var(--d) * var(--k)) ease-in-out infinite;animation-delay:var(--dl);transform-origin:0 0}
+.cw-a.r{animation-name:cwR}
+@keyframes cwHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-4.5px)}}
+@keyframes cwL{0%,100%{transform:rotate(128deg)}50%{transform:rotate(172deg)}}
+@keyframes cwR{0%,100%{transform:rotate(-172deg)}50%{transform:rotate(-128deg)}}
+@media (prefers-reduced-motion:reduce){.cw-p,.cw-a{animation:none}.cw-a{transform:rotate(150deg)}.cw-a.r{transform:rotate(-150deg)}}
+/* ---- Smaller buttons (override block, keep last) ---- */
+button{padding:5px 11px;font-size:13px;border-width:1.5px;box-shadow:0 2px 0 rgba(0,33,115,.25)}
+button:hover{box-shadow:0 2px 0 rgba(0,33,115,.35)}
+button:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,33,115,.25)}
+button.on,.chips button.on{box-shadow:0 2px 0 #001f66}
+.chips button,button{min-height:30px}
+.chips{gap:5px}
+.chips button{padding:4px 9px;font-size:12px;border-radius:9px;min-height:28px}
+button.go{font-size:14px;padding:7px 22px;box-shadow:0 3px 0 #a80020,0 6px 10px rgba(228,0,43,.28)}
+button.go:hover{box-shadow:0 3px 0 #a80020,0 7px 12px rgba(228,0,43,.36)}
+button.go:active{transform:translateY(2px);box-shadow:0 1px 0 #a80020}
+.abtn{padding:5px 12px;font-size:13px;box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.abtn:hover{box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.abtn svg{width:16px;height:16px}
+.fbbtn{padding:7px 14px;font-size:13px;box-shadow:0 3px 0 #001f66}
+.fbbtn:hover{box-shadow:0 3px 0 #001f66,0 6px 10px rgba(0,51,160,.3)}
+button.grip{min-height:56px;gap:9px;padding:6px 18px 6px 10px;border-width:2px;font-size:13.5px;box-shadow:0 4px 0 #001f66,0 7px 12px rgba(0,33,115,.28)}
+button.grip.down{transform:translateY(3px);box-shadow:0 1px 0 #a80020}
+button.grip svg{width:38px;height:38px}
+button.grip small{font-size:10.5px}
+.dx{width:28px;height:28px;padding:0;min-height:0;font-size:17px;top:8px;right:8px}
+details.more>summary{padding:2px 8px;font-size:10px}
+@media(max-width:560px){
+ button.go{padding:7px 18px}
+ .abtn{padding:5px 10px}
+ .chips button{min-height:32px;padding:4px 10px}
+ .chips button,button{min-height:32px}
+ .dx{min-height:0}
+}
+
+/* ===== cute pass ===== */
+:root{--bk:#0033a0;--bk2:#e4002b}
+body{font-family:"Fredoka","Roboto",system-ui,sans-serif;background:radial-gradient(circle at 10% 6%,#ffe4ee 0,transparent 36%),radial-gradient(circle at 92% 3%,#dcebff 0,transparent 38%),radial-gradient(circle at 60% 100%,#e6f7ee 0,transparent 42%),#f5f8fe;background-attachment:fixed}
+h1,h2,h3,h4,.pill,button,label,#splash h2{font-family:"Fredoka","Poppins",sans-serif}
+.appbar{background:linear-gradient(100deg,var(--bk),color-mix(in srgb,var(--bk) 62%,#fff));border-bottom:4px solid var(--bk2);border-radius:0 0 26px 26px;transition:background .4s,border-color .4s}
+.appbar img{animation:wig 5s ease-in-out infinite;transform-origin:50% 80%}
+@keyframes wig{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-9deg)}96%{transform:rotate(8deg)}}
+.card{border:2px solid #fff;border-radius:26px;box-shadow:0 8px 24px rgba(70,90,170,.13),0 2px 4px rgba(70,90,170,.06)}
+.card h2{font-size:17px;font-weight:600}
+.banner{border-radius:26px;border:3px solid #fff}
+.stage{border-radius:20px;background:linear-gradient(180deg,#f3f7ff,#eef3fb)}
+.st{border-radius:18px}.st:nth-child(1){background:#ffeef3}.st:nth-child(2){background:#e8f1ff}.st:nth-child(3){background:#e9f8ef}.st:nth-child(4){background:#fff6e2}.st:nth-child(5){background:#e6f7f8}
+.hint,details.more>.mb{border-radius:16px}
+.tip{border-radius:16px}
+button,.chips button{border-radius:999px;font-weight:500;transition:transform .15s cubic-bezier(.3,1.6,.5,1),box-shadow .15s,background .15s}
+button:hover{transform:translateY(-2px) rotate(-.8deg)}
+button:active{transform:translateY(1px) scale(.97)}
+button.go{border-radius:999px}
+select,input[type=number]{border-radius:16px}
+.bikes{display:flex;flex-wrap:wrap;gap:7px}
+.bikes button{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;font-size:13.5px;min-height:34px;border-color:color-mix(in srgb,var(--blu) 30%,#fff);background:#fff}
+.bikes .em{font-size:17px;line-height:1}
+.bikes button.on{background:var(--bk);border-color:var(--bk);color:#fff;transform:translateY(-2px) scale(1.05);box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.bcard{position:relative;overflow:hidden;margin-top:12px;border-radius:22px;padding:14px 16px;color:#fff;background:radial-gradient(rgba(255,255,255,.2) 2px,transparent 2.5px) 0 0/18px 18px,linear-gradient(120deg,var(--bk),color-mix(in srgb,var(--bk) 55%,#fff));transition:background .4s}
+.bcard h3{margin:0;font-size:20px;font-weight:700}
+.bcard p{margin:2px 0 10px;font-size:13px;opacity:.95}
+.bcard .tags{display:flex;flex-wrap:wrap;gap:6px}
+.bcard .tags span{background:rgba(255,255,255,.24);border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:500}
+.bcard .big{position:absolute;right:14px;top:8px;font-size:46px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.appbar img,.bcard .big{animation:none}button:hover{transform:none}}
+
+/* =====================================================================
+   Y-SprintCom Tuning - theme layer (v1.7.0)
+   The calculator above is the original LEXi CVT tuner. Everything below
+   re-skins it with the app's own look and follows its dark / light theme.
+   ===================================================================== */
+:root{
+ --k-pb:#0b3dd6;--k-pa:#1f63ff;--k-pr:#e4102d;--k-prl:#ff3a55;--k-prd:#b00a22;
+ --k-d0:#050d3a;--k-d1:#0a1654;--k-d2:#102270;--k-d3:#1a3090;
+ --k-tx:#fff;--k-tx2:#c1ccf3;--k-ln:#ffffff2b;--k-ok:#2fd27a;--k-rad:18px;
+ --k-body:'Barlow',system-ui,'Segoe UI',Roboto,sans-serif;
+ --k-disp:'Barlow Condensed','Arial Narrow',Impact,sans-serif;
+ --bg:var(--k-d2);--card:var(--k-d1);--ink:var(--k-tx);--mute:var(--k-tx2);--line:var(--k-ln);
+ --acc:var(--k-pr);--accSoft:color-mix(in srgb,var(--k-pr) 16%,transparent);
+ --blu:var(--k-pa);--grn:var(--k-ok);--bk:var(--k-pb);--bk2:var(--k-pr);
+ color-scheme:dark;
+}
+html[data-theme=light]{
+ --k-d0:#e8efff;--k-d1:#ffffff;--k-d2:#eef3ff;--k-d3:#dce7ff;--k-tx:#0a1a55;--k-tx2:#44558c;
+ --k-ln:#0b3dd626;--k-ok:#1f9d55;--blu:var(--k-pb);color-scheme:light;
+}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--k-body);font-size:15px;color:var(--k-tx);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));
+ background:
+  radial-gradient(60% 50% at 85% 5%,color-mix(in srgb,var(--k-pb) 40%,transparent),transparent 70%),
+  radial-gradient(55% 45% at 5% 95%,color-mix(in srgb,var(--k-pr) 28%,transparent),transparent 70%),
+  linear-gradient(170deg,var(--k-d2),var(--k-d0) 78%) fixed}
+html[data-theme=light] body{background:
+  radial-gradient(60% 50% at 85% 5%,color-mix(in srgb,var(--k-pb) 14%,transparent),transparent 70%),
+  radial-gradient(55% 45% at 5% 95%,color-mix(in srgb,var(--k-pr) 10%,transparent),transparent 70%),
+  linear-gradient(170deg,#f4f7ff,var(--k-d0) 78%) fixed}
+h1,h2,h3,h4,.pill,button,label{font-family:var(--k-body)}
+.wrap{max-width:1120px;padding:10px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left))}
+
+/* header */
+.th{position:sticky;top:0;z-index:40;margin:0 0 4px;padding:8px 12px;display:flex;align-items:center;gap:10px;
+ background:color-mix(in srgb,var(--k-d0) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ border-bottom:1px solid var(--k-ln)}
+.th::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--k-pr),#fff,var(--k-pb));opacity:.9}
+.th .lg{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;
+ background:linear-gradient(135deg,var(--k-pa),var(--k-pb) 55%,var(--k-pr));box-shadow:0 6px 16px color-mix(in srgb,var(--k-pb) 45%,transparent)}
+.th .lg svg{width:24px;height:24px;fill:currentColor}
+.th .tt{min-width:0;flex:1}
+.th h1{margin:0;font:italic 800 24px/1 var(--k-disp);letter-spacing:.01em;white-space:nowrap}
+.th h1 .a{color:var(--k-tx)}.th h1 .b{color:var(--k-pa)}html[data-theme=light] .th h1 .b{color:var(--k-pb)}
+.th h1 .c{color:var(--k-pr);margin-left:6px}
+.th small{display:block;margin-top:2px;color:var(--k-tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:color-mix(in srgb,var(--k-pr) 16%,transparent);color:var(--k-tx);border:1px solid color-mix(in srgb,var(--k-pr) 55%,transparent);flex:none}
+.th .ib{flex:none;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border-radius:12px}
+.th .ib svg{width:19px;height:19px;fill:currentColor}
+@media(max-width:420px){.pill{display:none}.th h1{font-size:21px}}
+
+/* cards */
+.card{background:color-mix(in srgb,var(--k-d1) 92%,transparent);border:1px solid var(--k-ln);border-radius:var(--k-rad);
+ box-shadow:0 10px 28px #00000033;padding:14px}
+html[data-theme=light] .card{box-shadow:0 8px 22px rgba(27,42,107,.12)}
+.card h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--k-tx);font:italic 800 18px/1.1 var(--k-disp);letter-spacing:.03em;text-transform:uppercase}
+.card h2::before{content:"";flex:none;width:4px;height:1em;border-radius:3px;background:linear-gradient(180deg,var(--k-prl),var(--k-pr))}
+.card h2 span{font:500 12px var(--k-body);text-transform:none;letter-spacing:0}
+h2[style*="font-size:13px"]{font-size:14px!important}
+.sub,.sethead,.note{color:var(--k-tx2)}
+.sub{margin:0 2px 12px}
+.grid{gap:12px}
+
+/* plates: the pulley drawing + chart keep a light panel so the artwork stays readable in both themes */
+.stage,canvas{--ink:#0a1a3a;--mute:#5a6785;--card:#fff;--line:#cfd9ee;--bg:#eef3fb;--acc:#e4002b;--blu:#0033a0;--grn:#1f9d55;
+ --disc:#dfe7f5;--arm:#8fa3c7;--belt:#14213d}
+.stage{color:#0a1a3a;background:linear-gradient(180deg,#f6f9ff,#e2eafa);border:1px solid color-mix(in srgb,var(--k-pb) 25%,#fff);border-radius:14px;overflow:hidden}
+canvas{background:linear-gradient(180deg,#f8fbff,#e9f0fd);border-radius:12px;border:1px solid color-mix(in srgb,var(--k-pb) 22%,#fff)}
+.stage .badge{background:#fff;color:#0a1a3a}
+
+/* stat tiles */
+.st,.st:nth-child(n){background:color-mix(in srgb,var(--k-d2) 85%,transparent);border:1px solid var(--k-ln);border-radius:14px}
+.st small,.st i{color:var(--k-tx2)}
+.st b{font:italic 800 26px/1.1 var(--k-disp);color:var(--k-tx)}
+.st:nth-child(1) b{color:var(--k-pr)}.st:nth-child(2) b{color:var(--k-pa)}
+html[data-theme=light] .st:nth-child(2) b{color:var(--k-pb)}.st b.hi{color:var(--k-pr)}
+
+/* buttons */
+button{background:var(--k-d2);color:var(--k-tx);border:1px solid var(--k-ln);box-shadow:none;font-weight:600;font-size:13px;
+ border-radius:999px;transition:transform .12s,background .15s,box-shadow .15s}
+button:hover{background:var(--k-d3);box-shadow:none;transform:none}
+button:active{transform:scale(.96);box-shadow:none}
+button.on,.chips button.on{background:var(--k-pb);border-color:var(--k-pa);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--k-pb) 45%,transparent)}
+button.go{background:linear-gradient(100deg,var(--k-prl),var(--k-pr) 55%,var(--k-prd));border:0;color:#fff;font-weight:700;font-size:15px;padding:8px 26px;
+ box-shadow:0 6px 16px color-mix(in srgb,var(--k-pr) 45%,transparent)}
+button.go:hover{background:linear-gradient(100deg,var(--k-prl),var(--k-pr));box-shadow:0 8px 20px color-mix(in srgb,var(--k-pr) 55%,transparent)}
+#reset{border-color:var(--k-pr);color:var(--k-tx);background:color-mix(in srgb,var(--k-pr) 14%,transparent)}
+#snd.on{background:var(--k-d3);color:var(--k-tx);border-color:var(--k-ln);box-shadow:none}
+button.grip{background:linear-gradient(180deg,var(--k-pa),var(--k-pb));border:2px solid var(--k-pa);color:#fff;box-shadow:0 5px 0 #001f66,0 10px 18px #0005}
+button.grip:hover{background:linear-gradient(180deg,var(--k-pa),var(--k-pb))}
+button.grip.down{background:linear-gradient(180deg,var(--k-prl),var(--k-pr));border-color:var(--k-prd);box-shadow:0 1px 0 var(--k-prd)}
+
+/* fields */
+select,input[type=number]{background:var(--k-d2);color:var(--k-tx);border:1px solid var(--k-ln);border-radius:12px}
+select:hover,input[type=number]:hover{border-color:var(--k-pa)}
+select:focus,input[type=number]:focus{border-color:var(--k-pa)}
+select option{background:var(--k-d1);color:var(--k-tx)}
+label,.pf label{color:var(--k-tx2)}
+input[type=range]{accent-color:var(--k-pr)}
+table td,table th{border-color:var(--k-ln)!important}
+td:first-child{color:var(--k-tx2)}
+#ptab tr.sel td,#etab tr.sel td,#gtab tr.sel td{color:var(--k-pa)}
+html[data-theme=light] #ptab tr.sel td,html[data-theme=light] #etab tr.sel td,html[data-theme=light] #gtab tr.sel td{color:var(--k-pb)}
+.durbox label{color:var(--k-pa)}
+.up{color:var(--k-ok)}.dn{color:var(--k-prl)}
+html[data-theme=light] .dn{color:var(--k-pr)}
+.thbar{background:var(--k-d2)}
+.thbar i{background:linear-gradient(90deg,var(--k-pa),var(--k-pr))}
+#manualPanel{background:color-mix(in srgb,var(--k-d2) 85%,transparent);border:1px solid var(--k-ln)}
+.tip{background:color-mix(in srgb,var(--k-pr) 12%,transparent);border-left:4px solid var(--k-pr);color:var(--k-tx)}
+
+/* hints + "more about" cards */
+.hint,.hint.pk,.hint.gn,.hint.yl{background:color-mix(in srgb,var(--k-d2) 80%,transparent);border:1px dashed var(--k-ln);color:var(--k-tx2);border-radius:12px}
+.hint.pk{background:color-mix(in srgb,var(--k-pr) 9%,transparent)}.hint.gn{background:color-mix(in srgb,var(--k-ok) 9%,transparent)}.hint.yl{background:color-mix(in srgb,#f2a900 9%,transparent)}
+.hint b{color:var(--k-pa)}html[data-theme=light] .hint b{color:var(--k-pb)}
+.hint.pk{border-color:color-mix(in srgb,var(--k-pr) 50%,transparent)}.hint.pk b{color:var(--k-prl)}
+html[data-theme=light] .hint.pk b{color:var(--k-pr)}
+.hint.gn{border-color:color-mix(in srgb,var(--k-ok) 50%,transparent)}.hint.gn b{color:var(--k-ok)}
+.hint.yl{border-color:color-mix(in srgb,#f2a900 55%,transparent)}.hint.yl b{color:#f2a900}
+html[data-theme=light] .hint.yl b{color:#a8730a}
+details.more{color:var(--k-tx2)}
+details.more>summary{background:var(--k-d2);border:1px solid var(--k-ln);color:var(--k-tx);border-radius:999px}
+details.more>.mb{background:color-mix(in srgb,var(--k-d2) 80%,transparent);border:1px solid var(--k-ln);border-radius:12px}
+details.more .r>b{color:var(--k-tx)}details.more .r>span{color:var(--k-tx2)}
+details.more .t{background:color-mix(in srgb,var(--k-pr) 14%,transparent);color:var(--k-tx)}details.more .t b{color:var(--k-prl)}
+html[data-theme=light] details.more .t b{color:var(--k-pr)}
+details.more .g{background:color-mix(in srgb,var(--k-ok) 14%,transparent);color:var(--k-tx)}details.more .g b{color:var(--k-ok)}
+details.more .st2{color:var(--k-pa)}html[data-theme=light] details.more .st2{color:var(--k-pb)}
+
+/* bike card */
+.bcard{border:1px solid #ffffff33;box-shadow:0 10px 24px #0004}
+.bcard h3{font:italic 800 26px/1 var(--k-disp);letter-spacing:.02em;text-transform:uppercase}
+
+/* setup chips (summary of what is selected) */
+.sum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.sum span{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;
+ background:var(--k-d2);border:1px solid var(--k-ln);color:var(--k-tx)}
+.sum span i{font-style:normal;color:var(--k-tx2);font-weight:500}
+.sum span.hot{background:color-mix(in srgb,var(--k-pr) 16%,transparent);border-color:color-mix(in srgb,var(--k-pr) 55%,transparent)}
+.rbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.rbar button{flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px}
+.rbar button svg{width:17px;height:17px;fill:currentColor}
+.rbar .pri{background:linear-gradient(100deg,var(--k-pa),var(--k-pb));border:0;color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--k-pb) 45%,transparent)}
+
+/* dialog */
+.scrim{position:fixed;inset:0;z-index:90;background:rgba(3,8,26,.72);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.scrim.open{display:flex;animation:fade .2s ease both}
+.dlg{width:100%;max-width:560px;max-height:90vh;overflow:auto;background:var(--k-d1);color:var(--k-tx);border:1px solid var(--k-ln);border-radius:22px;box-shadow:0 24px 60px #000a;animation:rise .28s cubic-bezier(.2,.9,.3,1) both}
+.dlg .dh{position:relative;padding:20px 18px 14px;background:linear-gradient(135deg,var(--k-pa),var(--k-pb) 60%,#071a66);border-radius:22px 22px 0 0;color:#fff}
+.dlg .dh h3{margin:0;font:italic 800 24px/1 var(--k-disp);letter-spacing:.02em;text-transform:uppercase}
+.dlg .dh p{margin:4px 0 0;font-size:13px;opacity:.9}
+.dlg .dx{position:absolute;top:10px;right:10px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#ffffff2e;border:0;color:#fff;font-size:20px;line-height:1}
+.dlg .db{padding:14px 18px 20px}
+.dlg .db h4{margin:16px 0 8px;color:var(--k-pa);font:italic 800 15px var(--k-disp);letter-spacing:.04em;text-transform:uppercase}
+html[data-theme=light] .dlg .db h4{color:var(--k-pb)}
+.dlg .db h4:first-child{margin-top:0}
+.dlg .db p,.dlg .db li{font-size:14px;color:var(--k-tx);margin:0 0 6px}
+.facts div{background:var(--k-d2);border:1px solid var(--k-ln)}
+.facts small{color:var(--k-tx2)}
+@media(max-width:560px){.scrim{align-items:flex-end;padding:0}.dlg{max-width:none;border-radius:22px 22px 0 0}.dlg .dh{border-radius:22px 22px 0 0}}
+
+/* footer */
+.kfoot{margin:20px 0 4px;text-align:center;color:var(--k-tx2);font-size:12.5px;line-height:1.5}
+.kfoot b{color:var(--k-tx)}
+.kfoot .cr{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:999px;background:var(--k-d2);border:1px solid var(--k-ln);font-weight:600;color:var(--k-tx)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:120;
+ background:var(--k-d3);color:var(--k-tx);border:1px solid var(--k-ln);border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px #0008;transition:.25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style id="rsCss">
+/* ===== v1.8: Results + Ranking, finish card, animations ===== */
+@keyframes rsUp{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes rsFade{from{opacity:0}to{opacity:1}}
+@keyframes rsSheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes rsPop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes rsPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--k-pr) 60%,transparent)}100%{box-shadow:0 0 0 20px transparent}}
+@keyframes rsShine{from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(260%) skewX(-18deg)}}
+@keyframes rsRow{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+@keyframes rsGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes rsFloat{50%{transform:translateY(-5px)}}
+@keyframes rsGlow{from{box-shadow:0 0 0 2px color-mix(in srgb,var(--k-pr) 70%,transparent),0 0 12px color-mix(in srgb,var(--k-pr) 25%,transparent)}to{box-shadow:0 0 0 2px color-mix(in srgb,var(--k-pa) 80%,transparent),0 0 30px color-mix(in srgb,var(--k-pa) 45%,transparent)}}
+@keyframes rsWob{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+@keyframes rsCrown{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-4px) rotate(6deg)}}
+/* page entrance: cards slide in as they come into view */
+html.js-rv .card,html.js-rv .sub,html.js-rv .kfoot{opacity:0;transform:translateY(20px)}
+html.js-rv .card.in,html.js-rv .sub.in,html.js-rv .kfoot.in{opacity:1;transform:none;transition:opacity .55s ease,transform .6s cubic-bezier(.2,.9,.3,1.1);transition-delay:var(--d,0ms)}
+.th{animation:rsUp .5s both}
+.th .lg{animation:rsPop .7s .15s both}
+.th h1 .c{display:inline-block;animation:rsUp .6s .3s both}
+button.go{overflow:hidden}
+button.go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:0;background:linear-gradient(100deg,transparent,#ffffff66,transparent);animation:rsShine 3.2s ease-in-out infinite;pointer-events:none}
+body.racing .stage{animation:rsGlow 1s ease-in-out infinite alternate}
+body.racing button.go{animation:rsPulse 1.4s infinite}
+.st{transition:transform .25s,box-shadow .25s}.st:hover{transform:translateY(-2px)}
+.chips button{transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s,box-shadow .2s}.chips button:active{transform:scale(.92)}
+.chips button.on{animation:rsPop .35s both}
+#res tr{transition:background .2s}#res tr:hover{background:color-mix(in srgb,var(--k-pa) 12%,transparent)}
+select:focus,input:focus{transition:box-shadow .2s;box-shadow:0 0 0 3px color-mix(in srgb,var(--k-pa) 35%,transparent)}
+/* floating Results button */
+#rsFab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;width:62px;height:62px;padding:0;overflow:visible;border:2px solid #ffffff55;border-radius:50%;color:#fff;display:grid;place-items:center;cursor:pointer;
+ background:linear-gradient(140deg,var(--k-prl),var(--k-pr) 55%,var(--k-prd));box-shadow:0 12px 26px color-mix(in srgb,var(--k-pr) 50%,transparent),inset 0 2px 0 #ffffff55;animation:rsFloat 3.4s ease-in-out infinite,rsUp .6s 1s both}
+#rsFab::before{content:"";position:absolute;inset:-2px;border-radius:50%;animation:rsPulse 2.6s infinite;pointer-events:none}
+#rsFab svg{width:30px;height:30px;fill:currentColor;filter:drop-shadow(0 2px 3px #0005)}
+#rsFab:hover svg{animation:rsWob .7s}
+#rsFab b{position:absolute;top:-5px;right:-5px;min-width:23px;height:23px;border-radius:12px;background:#fff;color:var(--k-pr);font:800 12px/23px var(--k-body);text-align:center;padding:0 6px;box-shadow:0 3px 8px #0005}
+#rsFab b:empty{display:none}
+#rsFab.ping b{animation:rsPop .5s both}
+body.rs-open #rsFab,body.rs-open #finCard{display:none!important}
+/* sheet */
+#rsSheet{position:fixed;inset:0;z-index:80;display:none}
+#rsSheet.open{display:block}
+#rsSheet .bd{position:absolute;inset:0;background:#02061ccc;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:rsFade .25s both}
+#rsSheet .pn{position:absolute;left:0;right:0;bottom:0;top:max(18px,env(safe-area-inset-top));max-width:760px;margin:0 auto;background:linear-gradient(180deg,var(--k-d2),var(--k-d1) 40%);color:var(--k-tx);border:1px solid var(--k-ln);border-bottom:0;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;animation:rsSheet .42s cubic-bezier(.2,1.05,.3,1) both;box-shadow:0 -18px 50px #0007}
+#rsSheet .hd{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
+#rsSheet .hd .tr{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#ffd45a,#f2a900);color:#5a3a00;box-shadow:0 6px 16px #f2a90055}
+#rsSheet .hd .tr svg{width:26px;height:26px;fill:currentColor;animation:rsCrown 2.6s ease-in-out infinite}
+#rsSheet .hd h3{margin:0;font:italic 800 24px/1 var(--k-disp);letter-spacing:.02em;text-transform:uppercase}
+#rsSheet .hd small{display:block;color:var(--k-tx2);font-size:12px;margin-top:2px}
+#rsSheet .hd .x{margin-left:auto;flex:none;width:38px;height:38px;padding:0;border-radius:12px;font-size:22px;line-height:1;display:grid;place-items:center;background:color-mix(in srgb,var(--k-d3) 70%,transparent);color:var(--k-tx);border:1px solid var(--k-ln)}
+#rsSheet .tabs{display:flex;gap:6px;padding:4px 14px 8px}
+#rsSheet .tabs button{flex:1;padding:9px 6px;border-radius:12px;font-weight:700;font-size:13px;background:transparent;color:var(--k-tx2);border:1px solid var(--k-ln)}
+#rsSheet .tabs button.on{background:linear-gradient(135deg,var(--k-pa),var(--k-pb));color:#fff;border-color:transparent;box-shadow:0 6px 16px color-mix(in srgb,var(--k-pb) 50%,transparent)}
+#rsSheet .flt{display:grid;gap:7px;padding:0 14px 8px}
+#rsSheet .flt select{padding:8px 10px;border-radius:12px;background:var(--k-d1);color:var(--k-tx);border:1px solid var(--k-ln)}
+#rsSheet .flt .chips button{padding:5px 12px;font-size:12.5px;background:transparent;color:var(--k-tx2);border:1px solid var(--k-ln)}
+#rsSheet .flt .chips button.on{background:color-mix(in srgb,var(--k-pr) 18%,transparent);color:var(--k-tx);border-color:var(--k-pr)}
+#rsSheet .sc{flex:1;overflow:auto;padding:4px 14px calc(22px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.rsEmpty{text-align:center;color:var(--k-tx2);padding:34px 14px}.rsEmpty .big{font-size:44px;display:block;animation:rsFloat 2.6s infinite}
+/* podium */
+.pod{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:8px;align-items:end;margin:6px 0 14px}
+.pod .p{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.pod .av{width:46px;height:46px;font-size:19px}.pod .p.g1 .av{width:56px;height:56px;font-size:23px;box-shadow:0 0 0 3px #ffd45a,0 8px 22px #f2a90077}
+.pod .crown{font-size:24px;animation:rsCrown 2.2s infinite}
+.pod .nm{font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}
+.pod .tm{font:800 17px var(--k-body);font-variant-numeric:tabular-nums}
+.pod .bar{width:100%;border-radius:12px 12px 0 0;margin-top:6px;display:grid;place-items:center;font:italic 800 28px var(--k-disp);color:#fff;transform-origin:bottom;animation:rsGrow .7s cubic-bezier(.2,1,.3,1) both}
+.pod .g1 .bar{height:92px;background:linear-gradient(180deg,#ffd45a,#d9930a);animation-delay:.25s}.pod .g2 .bar{height:66px;background:linear-gradient(180deg,#d3dbe8,#8c9bb4);animation-delay:.1s}.pod .g3 .bar{height:50px;background:linear-gradient(180deg,#e3a36b,#a9622a);animation-delay:.2s}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 17px var(--k-body);box-shadow:inset 0 -3px 0 #0003;text-transform:uppercase}
+/* rows */
+.rk{border-radius:16px;background:color-mix(in srgb,var(--k-d3) 45%,transparent);border:1px solid var(--k-ln);margin-bottom:8px;overflow:hidden;animation:rsRow .45s both;animation-delay:calc(var(--i,0)*45ms)}
+.rk.me{border-color:var(--k-pa);box-shadow:0 0 0 2px color-mix(in srgb,var(--k-pa) 35%,transparent)}
+.rk .hr{display:grid;grid-template-columns:30px 40px 1fr auto;gap:10px;align-items:center;padding:10px 12px;cursor:pointer}
+.rk .n{font:italic 800 21px var(--k-disp);text-align:center;color:var(--k-tx2)}.rk.t1 .n{color:#ffd45a}.rk.t2 .n{color:#c5cfdf}.rk.t3 .n{color:#e3a36b}
+.rk .w{min-width:0}.rk .w b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .w small{display:block;color:var(--k-tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .v{text-align:right}.rk .v b{display:block;font:800 18px var(--k-body);font-variant-numeric:tabular-nums}.rk .v small{font-size:11.5px;color:var(--k-tx2)}
+.rk .v small.up{color:var(--k-ok)}.rk .v small.dn{color:var(--k-prl)}
+.rk .dt{display:none;padding:0 12px 12px}.rk.open .dt{display:block;animation:rsUp .3s both}
+.chp{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}.chp span{font-size:12px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--k-d0) 70%,transparent);border:1px solid var(--k-ln)}.chp i{font-style:normal;color:var(--k-tx2);margin-right:5px;font-size:11px}
+.dt .bt{display:flex;gap:6px;flex-wrap:wrap}
+.dt .bt button,.rsb{padding:8px 14px;border-radius:12px;font-weight:700;font-size:13px;background:color-mix(in srgb,var(--k-d3) 70%,transparent);color:var(--k-tx);border:1px solid var(--k-ln)}
+.dt .bt button.pri,.rsb.pri{background:linear-gradient(135deg,var(--k-pa),var(--k-pb));color:#fff;border-color:transparent}
+.dt .bt button.del{color:var(--k-prl);border-color:color-mix(in srgb,var(--k-pr) 45%,transparent)}
+.bdg{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.bdg.win{background:#1f9d5533;color:var(--k-ok)}.bdg.lose{background:#e4102d2e;color:var(--k-prl)}.bdg.tie{background:#f2a90033;color:#f2a900}.bdg.man{background:#7b3fe433;color:#b794ff}
+.us{border-radius:16px;border:1px solid var(--k-ln);background:color-mix(in srgb,var(--k-d3) 45%,transparent);margin-bottom:8px;overflow:hidden;animation:rsRow .45s both;animation-delay:calc(var(--i,0)*45ms)}
+.us>summary{list-style:none;display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 12px;cursor:pointer}.us>summary::-webkit-details-marker{display:none}
+.us>summary b{display:block;font-size:14.5px}.us>summary small{color:var(--k-tx2);font-size:12px}
+.us>summary .cnt{font:800 13px var(--k-body);padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--k-pa) 22%,transparent)}
+.us .in{padding:0 8px 8px}.us .rk{background:color-mix(in srgb,var(--k-d0) 55%,transparent)}
+.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 12px}.sm div{background:color-mix(in srgb,var(--k-d3) 50%,transparent);border:1px solid var(--k-ln);border-radius:14px;padding:9px 10px;text-align:center;animation:rsPop .5s both}.sm b{display:block;font:800 22px var(--k-body)}.sm small{color:var(--k-tx2);font-size:11.5px}
+.nmrow{display:flex;gap:8px;margin-bottom:12px}.nmrow input{flex:1;min-width:0;padding:9px 12px;border-radius:12px;background:var(--k-d1);color:var(--k-tx);border:1px solid var(--k-ln)}
+.rsNote{color:var(--k-tx2);font-size:12px;margin:6px 2px 0}
+/* finish card */
+#finCard{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 24px));z-index:70;display:none;border-radius:22px;padding:14px 14px 12px;color:var(--k-tx);background:linear-gradient(160deg,var(--k-d3),var(--k-d1));border:1px solid var(--k-ln);box-shadow:0 20px 50px #0008}
+#finCard.show{display:block;animation:rsUp .5s cubic-bezier(.2,1.1,.3,1) both}
+#finCard::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:22px 22px 0 0;background:var(--fc,var(--k-pa))}
+#finCard .x{z-index:2;position:absolute;right:8px;top:10px;width:32px;height:32px;padding:0;border-radius:10px;font-size:18px;display:grid;place-items:center;background:transparent;color:var(--k-tx2);border:0}
+#finCard .t{padding-right:36px;font:italic 800 24px/1.1 var(--k-disp);text-transform:uppercase;letter-spacing:.02em;color:var(--fc,var(--k-tx));animation:rsPop .5s both}
+#finCard .tm{font:800 30px/1.1 var(--k-body);font-variant-numeric:tabular-nums;margin:2px 0}
+#finCard .ln{font-size:13px;color:var(--k-tx2);margin:2px 0}#finCard .ln b{color:var(--k-tx)}
+#finCard .rkl{margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--k-pa) 16%,transparent);font-weight:700;font-size:13.5px;animation:rsPop .5s .15s both}
+#finCard .q{margin:10px 0 6px;font-weight:700;font-size:14px}
+#finCard .bt{display:flex;gap:8px;flex-wrap:wrap}#finCard .bt button{flex:1;min-width:120px;padding:11px 12px;border-radius:14px;font-weight:800;font-size:14px;background:color-mix(in srgb,var(--k-d0) 70%,transparent);color:var(--k-tx);border:1px solid var(--k-ln)}
+#finCard .bt button.pri{background:linear-gradient(135deg,var(--k-pa),var(--k-pb));color:#fff;border-color:transparent;box-shadow:0 8px 20px color-mix(in srgb,var(--k-pb) 50%,transparent)}
+#finCard .bt button.done{background:#1f9d5533;color:var(--k-ok);border-color:var(--k-ok)}
+#rsFx{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:0!important;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:95}
+@media(max-width:420px){.rk .hr{grid-template-columns:26px 36px 1fr auto;gap:8px;padding:9px 10px}.pod .av{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){html.js-rv .card,html.js-rv .sub,html.js-rv .kfoot{opacity:1;transform:none}*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}}
+</style>
+<style id="tunePerf">
+/* perf: decorative infinite animations only while racing; canvas containment */
+.cw-p,.cw-a{animation-play-state:paused}
+body.racing .cw-p,body.racing .cw-a{animation-play-state:running}
+body.racing .stage{animation:none!important}
+button.go::after{animation-play-state:paused}
+body.racing button.go::after{animation-play-state:running}
+#cv{contain:layout paint}
+img{content-visibility:auto}
+/* compact setup: smaller fonts + dropdowns */
+label{font-size:12.5px}
+.hint{font-size:11px!important;line-height:1.35!important;padding:5px 8px!important;margin:0 0 6px!important}
+.more{font-size:11px;line-height:1.4}
+.more .mb{font-size:11px;line-height:1.4}
+select,input[type=number]{font-size:13px!important;min-height:38px!important;padding:7px 10px!important;border-radius:10px!important}/* tuneCompact */
+/* setup card as floating popup (modal on desktop, bottom sheet on phone) */
+#setupFab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;width:62px;height:62px;padding:0;border:2px solid #ffffff55;border-radius:50%;background:linear-gradient(140deg,#2f6fd0,#0033a0 55%,#0a1a5c);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 26px rgba(0,51,160,.45),inset 0 2px 0 #ffffff55}
+#setupFab:active{transform:scale(.96)}
+#setupBack{position:fixed;inset:0;background:rgba(2,6,24,.62);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
+#setupBack.on{opacity:1;pointer-events:auto}
+#setupCard{animation:none!important;position:fixed;z-index:71;left:50%;top:50%;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-46%) scale(.98);transition:opacity .18s ease,transform .18s ease,visibility .18s}
+#setupCard.open{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.setupActions{flex-wrap:nowrap}
+.setupActions button{min-height:46px;white-space:nowrap}
+#setupOk{flex:1 1 150px;min-width:0;border:0;border-radius:12px;background:linear-gradient(135deg,#e4002b,#ff4b63);color:#fff;font-weight:800;font-size:16px;letter-spacing:.03em;cursor:pointer;box-shadow:0 8px 20px rgba(228,0,43,.35)}
+#setupOk:active{transform:scale(.99)}
+@media (max-width:360px){.setupActions{flex-wrap:wrap}.setupActions button{flex:1 1 118px}#setupOk{font-size:15px}}
+@media (max-width:560px){#setupCard{left:8px;right:8px;top:auto;bottom:0;width:auto;max-height:88vh;max-height:88dvh;border-radius:18px 18px 0 0;transform:translateY(18px) scale(.99)}#setupCard.open{transform:translateY(0) scale(1)}#setupFab{width:56px;height:56px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+</style>
+<style id="tuneOneCol">
+/* mobile/tablet: cards in one straight column */
+@media (max-width:1024px){.grid{grid-template-columns:minmax(0,1fr)!important}.grid>*{min-width:0}}
+</style>
+<style id="tuneScroll">
+/* no visible scrollbars - scrolling still works */
+html{scroll-behavior:smooth}
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{width:0;height:0;display:none}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-corner{display:none;background:transparent}
+#setupCard,#rsSheet{overscroll-behavior:contain}
+::selection{background:var(--k-pr,#e4002b);color:#fff}
+
+/* ===== unified floating action stack: Setup + Results ===== */
+#setupFab,#rsFab{
+ position:fixed;right:max(14px,env(safe-area-inset-right));z-index:60;
+ width:58px;height:58px;padding:0;overflow:visible;
+ border:2px solid #ffffff66;border-radius:50%;color:#fff;
+ display:grid;place-items:center;cursor:pointer;
+ background:linear-gradient(140deg,var(--k-prl),var(--k-pr) 55%,var(--k-prd));
+ box-shadow:0 10px 24px color-mix(in srgb,var(--k-pr) 46%,transparent),inset 0 2px 0 #ffffff66,0 0 0 1px #0000001f;
+ transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+ -webkit-tap-highlight-color:transparent;
+ animation:fabIn .5s cubic-bezier(.22,1,.36,1) both;
+}
+#rsFab{bottom:calc(16px + env(safe-area-inset-bottom,0px));animation-delay:.02s}
+#setupFab{bottom:calc(86px + env(safe-area-inset-bottom,0px));animation-delay:.1s}
+#setupFab:hover,#rsFab:hover{
+ transform:translateY(-2px);filter:brightness(1.06);
+ box-shadow:0 16px 32px color-mix(in srgb,var(--k-pr) 55%,transparent),inset 0 2px 0 #ffffff80,0 0 0 1px #0000001f;
+}
+#setupFab:active,#rsFab:active{transform:scale(.94);filter:brightness(.96)}
+#setupFab svg,#rsFab svg{width:30px;height:30px;fill:currentColor;filter:drop-shadow(0 2px 3px #0005)}
+#setupFab span{font-size:24px!important;line-height:1;filter:drop-shadow(0 2px 3px #0005)}
+#rsFab b{top:-6px;right:-6px;min-width:24px;height:24px;border-radius:13px;font:800 12px/24px var(--k-body);box-shadow:0 3px 8px #0006,0 0 0 2px var(--k-prd)}
+#setupFab:focus-visible,#rsFab:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes fabIn{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+@media (max-width:560px){
+ #setupFab,#rsFab{width:54px;height:54px;border-width:2px}
+ #setupFab{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ #rsFab svg{width:28px;height:28px}
+ #setupFab span{font-size:22px!important}
+}
+@media (prefers-reduced-motion:reduce){
+ #setupFab,#rsFab{animation:none}
+ #setupFab:hover,#rsFab:hover{transform:none}
+}
+</style>
+</head>
+<body>
+
+<div class="scrim" id="aboutScrim" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+ <div class="dlg">
+  <div class="dh">
+   <button class="dx" id="aboutX" aria-label="Close">×</button>
+   <h3 id="aboutTitle">Y-SprintCom Tuning</h3>
+   <p id="aboutSub">Y-SprintCom Tuning · CVT tuner</p>
+  </div>
+  <div class="db">
+   <h4>About this tool</h4>
+   <p>Y-SprintCom Tuning lets scooter riders try out flyball weights, center springs, clutch springs, pulleys and gear sets on a simulated full-throttle run, then compare the result against the stock setup before touching the bike.</p>
+   <h4 id="gh">At a glance</h4>
+   <div class="facts" id="facts"></div>
+   <h4>How to use</h4>
+   <ol>
+    <li>Pick your motorcycle, then choose flyballs, pulley, gear set and springs.</li>
+    <li>Enter your riding weight, plus any OBR or top box load.</li>
+    <li>Press Play and watch the pulleys, then read the results table.</li>
+    <li>Tap <b>Send to chat</b> to share your setup with the riders in your room.</li>
+    <li>Finish a drag race: it is saved automatically. Tap the 🏆 button to see the Results and Ranking of every rider.</li>
+   </ol>
+   <h4>Please note</h4>
+   <p style="color:var(--k-tx2);font-size:13px">Results come from a simplified model. Use them as relative changes from stock, not exact dyno or track numbers.</p>
+  </div>
+ </div>
+</div>
+
+<header class="th">
+ <div class="lg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg></div>
+ <div class="tt">
+  <h1><span class="a">Y-Sprint</span><span class="b">Com</span><span class="c">Tuning</span></h1>
+  <small id="appSub">CVT tuner</small>
+ </div>
+ <span class="pill" id="pillBk"></span>
+ <button class="ib" id="aboutBtn" aria-haspopup="dialog" aria-label="About and how to use"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></button>
+</header>
+<div class="wrap">
+<div class="card pick" style="margin-bottom:14px"><h2>Choose your bikes</h2><div class="pickrow"><div class="pf"><label for="bikes">Your motorcycle</label><select id="bikes" class="bikesel"></select></div><div class="pf" id="rivRow"><label for="rivSel">Rival motorcycle</label><select id="rivSel" aria-label="Rival Honda scooter"></select></div></div><div class="bcard" id="bcard"></div></div>
+<p class="sub" id="subTxt"></p>
+
+<div class="grid">
+<div>
+ <div class="card">
+  <div class="stage">
+   <div class="badge"><span class="dot" id="dot"></span><span id="clutchTxt">Clutch locked</span></div>
+   <svg id="stageSvg" viewBox="0 0 640 496" role="img" aria-label="Animated CVT drive and driven pulleys">
+    <text x="150" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Drive pulley</text>
+    <text x="150" y="41" text-anchor="middle" font-size="11" fill="var(--mute)">flyballs move out</text>
+    <text x="490" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Driven pulley</text>
+    <text x="490" y="41" text-anchor="middle" font-size="11" fill="var(--mute)">spring pushes back</text>
+    <circle id="driveDisc" cx="150" cy="170" r="82" fill="var(--disc)" stroke="var(--line)" style="transition:fill .3s,stroke .3s"/>
+    <circle cx="490" cy="170" r="82" fill="var(--disc)" stroke="var(--line)"/>
+    <g id="driveG"></g><g id="drivenG"></g>
+    <path id="belt" fill="none" stroke="var(--belt)" stroke-width="9" stroke-linejoin="round"/>
+    <path id="beltD" fill="none" stroke="var(--card)" stroke-width="1.6" stroke-dasharray="3 6" stroke-linejoin="round"/>
+    <circle cx="150" cy="170" r="9" fill="var(--card)" stroke="var(--arm)" stroke-width="2"/>
+    <circle cx="490" cy="170" r="9" fill="var(--card)" stroke="var(--arm)" stroke-width="2"/>
+    <defs>
+     <clipPath id="sceneClip"><rect x="10" y="334" width="620" height="150" rx="16"/></clipPath>
+     <pattern id="hillP" width="200" height="40" patternUnits="userSpaceOnUse"><path d="M0 40 Q50 0 100 40 T200 40 Z" fill="#c9d6ee"/></pattern>
+     <pattern id="chkP" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fff"/><rect width="6" height="6" fill="#14213d"/><rect x="6" y="6" width="6" height="6" fill="#14213d"/></pattern>
+    </defs>
+    <g id="roadScene" clip-path="url(#sceneClip)">
+     <rect x="10" y="334" width="620" height="150" fill="#eaf0fb"/>
+     <g id="chaseG" style="display:none"></g>
+     <g id="roadRot" transform="rotate(0 290 448)">
+      <rect x="-900" y="370" width="2400" height="40" fill="url(#hillP)"/>
+      <rect x="-900" y="410" width="2400" height="700" fill="#3b4658"/>
+      <line x1="-900" y1="412" x2="1500" y2="412" stroke="#fff" stroke-width="2" opacity=".85"/>
+      <line id="roadPost" x1="-900" y1="397" x2="1500" y2="397" stroke="#6b7a94" stroke-width="26" stroke-dasharray="3 137"/>
+      <line id="roadDash" x1="-900" y1="437" x2="1500" y2="437" stroke="#fff" stroke-width="3" stroke-dasharray="22 18" opacity=".8"/>
+      <line id="roadDash2" x1="-900" y1="455" x2="1500" y2="455" stroke="#fff" stroke-width="3" stroke-dasharray="22 18" opacity=".8"/>
+      <g id="raceG" style="display:none">
+      <g id="crowdG" class="cw" style="display:none"></g>
+      <g id="stG">
+       <rect x="-2" y="411" width="4" height="70" fill="#fff" opacity=".95"/>
+       <rect x="38.5" y="402" width="3" height="9" fill="#14213d"/>
+       <rect x="29" y="340" width="22" height="64" rx="9" fill="#14213d" stroke="#8fa3c7" stroke-width="1.2"/>
+       <circle id="lr1g" cx="40" cy="353" r="9" fill="#ff2a3d" opacity="0"/><circle id="lr1" cx="40" cy="353" r="5.4" fill="#4a1f26"/>
+       <circle id="lr2g" cx="40" cy="366" r="9" fill="#ff2a3d" opacity="0"/><circle id="lr2" cx="40" cy="366" r="5.4" fill="#4a1f26"/>
+       <circle id="lr3g" cx="40" cy="379" r="9" fill="#ff2a3d" opacity="0"/><circle id="lr3" cx="40" cy="379" r="5.4" fill="#4a1f26"/>
+       <circle id="lgg" cx="40" cy="393" r="9" fill="#22e07a" opacity="0"/><circle id="lg" cx="40" cy="393" r="5.4" fill="#173a28"/>
+      </g>
+      <g id="fnG" style="display:none">
+       <rect x="-6" y="411" width="12" height="70" fill="url(#chkP)"/>
+       <rect x="-1.5" y="366" width="3" height="45" fill="#8fa3c7"/>
+       <rect x="-38" y="342" width="76" height="22" rx="6" fill="#14213d"/>
+       <text x="0" y="357" text-anchor="middle" style="font-size:12px;font-weight:800" fill="#fff">FINISH</text>
+       <rect x="-38" y="364" width="76" height="6" fill="url(#chkP)"/>
+      </g>
+     </g>
+      <g id="bkR" transform="translate(250 413) scale(.9)"></g>
+      <g id="bkS" transform="translate(250 431) scale(.95)"></g>
+      <g id="bkP" transform="translate(250 449)"></g>
+     </g>
+     <rect x="18" y="340" width="178" height="34" rx="8" fill="#fff" opacity=".82"/>
+     <text id="hudS" x="26" y="354" font-size="10.5" font-weight="600" fill="var(--ink)"></text>
+     <text id="hudR" x="26" y="368" font-size="10.5" font-weight="600" fill="var(--ink)"></text>
+     <g id="rcHud" style="display:none">
+      <rect x="480" y="338" width="142" height="40" rx="9" fill="#fff" opacity=".88"/>
+      <text id="rcTime" x="488" y="356" style="font-size:16px;font-weight:800" fill="#0a1a3a">⏱ 0.00 s</text>
+      <text id="rcLeft" x="488" y="372" style="font-size:12.5px;font-weight:700" fill="#0a1a3a"></text>
+     </g>
+     <g id="cdG" style="display:none;pointer-events:none">
+      <rect x="395" y="414" width="150" height="68" rx="20" fill="#fff" opacity=".92"/>
+      <text id="cdNum" x="470" y="466" text-anchor="middle" style="font-size:54px;font-weight:800" fill="#e4002b"></text>
+     </g>
+     <g id="rbn" style="display:none;pointer-events:none">
+      <rect id="rbBg" x="118" y="372" width="354" height="76" rx="20" fill="#1e9e57" stroke="#fff" stroke-width="3"/>
+      <text id="rbT" x="295" y="410" text-anchor="middle" style="font-size:34px;font-weight:800" fill="#fff"></text>
+      <text id="rbS" x="295" y="434" text-anchor="middle" style="font-size:14px;font-weight:700" fill="#fff"></text>
+     </g>
+    </g>
+    <rect x="10" y="334" width="620" height="150" rx="16" fill="none" stroke="var(--line)"/>
+    <g id="rpmG" aria-label="Engine rpm indicator">
+     <text x="320" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing=".8" fill="var(--mute)">ENGINE RPM</text>
+     <clipPath id="rpmClip"><rect x="230" y="58" width="180" height="12" rx="6"/></clipPath>
+     <rect x="230" y="58" width="180" height="12" rx="6" fill="var(--card)"/>
+     <g clip-path="url(#rpmClip)">
+      <rect id="bLo" x="230" y="58" width="60" height="12" fill="#2f6fd0" opacity=".2"/>
+      <rect id="bMid" x="290" y="58" width="85.7" height="12" fill="var(--grn)" opacity=".16"/>
+      <rect id="bHi" x="375.7" y="58" width="34.3" height="12" fill="var(--acc)" opacity=".28"/>
+      <rect id="rpmFill" x="230" y="58" width="0" height="12" fill="var(--grn)"/>
+     </g>
+     <rect x="230" y="58" width="180" height="12" rx="6" fill="none" stroke="var(--line)"/>
+     <line id="bLn" x1="375.7" y1="56" x2="375.7" y2="72" stroke="var(--acc)" stroke-width="1.5"/>
+     <text id="rpmLow" x="230" y="87" font-size="11" font-weight="500" fill="var(--mute)">LOW</text>
+     <text id="rpmVal" x="320" y="87" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">0 rpm</text>
+     <text id="rpmHigh" x="410" y="87" text-anchor="end" font-size="11" font-weight="500" fill="var(--mute)">HIGH</text>
+    </g>
+    <text id="roadTxt" x="14" y="320" font-size="12" font-weight="600" fill="var(--mute)">Straight</text>
+    <text id="ratioTxt" x="320" y="320" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)"></text>
+   <g id="circG" style="display:none"></g>
+   </svg>
+  </div>
+  <div class="stats">
+   <div class="st"><small>Engine</small><b id="sRpm">0</b><i>rpm</i></div>
+   <div class="st"><small>Speed</small><b id="sSpd">0</b><i>km/h</i></div>
+   <div class="st"><small>CVT ratio</small><b id="sRat">2.40</b><i id="sRatN">low</i></div>
+   <div class="st"><small>Power</small><b id="sPw">0</b><i id="sPwN">hp at the crank</i></div>
+   <div class="st st5"><small>Fuel consumption</small><b id="sFu">--</b><i id="sFuN">km/L (estimate)</i></div>
+  </div>
+  <div class="ctl">
+   <button class="go" id="play">Play</button>
+   <span class="chips" id="spd"><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></span>
+   <button id="snd" class="on" aria-pressed="true" title="Engine sound on/off">🔊 Sound</button>
+   <div class="scrubrow" id="scrubRow">
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Run time">
+    <span id="tt" style="min-width:52px;text-align:right;font-variant-numeric:tabular-nums">0.0 s</span>
+   </div>
+   <span class="durbox" id="durBox"><label for="dur">Run length</label><input type="number" id="dur" min="5" max="120" step="1" value="26" inputmode="numeric" aria-label="Run length in seconds"><span>sec</span></span>
+  </div>
+  <div class="ctl" id="modeRow"><span style="font-size:12.5px;font-weight:500;color:var(--mute)">Mode</span><span class="chips" id="modeBtns"><button data-m="auto" class="on">Auto run (full throttle)</button><button data-m="manual">Manual throttle</button></span></div>
+  <div class="ctl" id="raceRow"><span style="font-size:12.5px;font-weight:500;color:var(--mute)">Drag race</span><span class="chips" id="raceBtns"><button data-r="on" class="on">🏁 On</button><button data-r="off">Off</button></span><span class="chips" id="distBtns"><button data-d="100">100 m</button><button data-d="201" class="on">201 m</button><button data-d="402">402 m</button><button data-d="1000">1 km</button></span></div>
+  
+  <p class="hint pk" style="margin-top:8px" id="raceHint"><span class="e" aria-hidden="true">🚦</span><span><b>Red×3, then green = GO!</b> First to the line wins. Manual: hold throttle, opens at GO. <b>Rival:</b> Easy &lt; Normal &lt; Hard.</span></p>
+  <div id="manualPanel">
+   <div class="thr">
+    <button class="grip" id="grip" type="button" aria-label="Throttle grip. Press and hold to open the throttle."><svg viewBox="0 0 64 64" aria-hidden="true"><g id="gripIcon" style="transform-origin:32px 32px"><circle cx="32" cy="32" r="28" fill="#14213d" stroke="#fff" stroke-width="3"/><g stroke="#8fa3c7" stroke-width="4" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="18"/><line x1="32" y1="46" x2="32" y2="56"/><line x1="8" y1="32" x2="18" y2="32"/><line x1="46" y1="32" x2="56" y2="32"/><line x1="15" y1="15" x2="22" y2="22"/><line x1="42" y1="42" x2="49" y2="49"/><line x1="49" y1="15" x2="42" y2="22"/><line x1="22" y1="42" x2="15" y2="49"/></g></g><circle cx="32" cy="32" r="8" fill="#e4002b"/></svg><span>THROTTLE GRIP<small>Hold to twist · release to close</small></span></button>
+    <div class="thinfo">
+     <div class="throw"><span>Throttle <b id="thPct">0%</b></span><span>Distance <b id="thDist">0 m</b></span></div>
+     <div class="thbar"><i id="thFill"></i></div>
+     <div class="ctl" style="margin-top:8px"><button id="mReset" type="button">Reset ride</button></div>
+    </div>
+   </div>
+   <p class="note" style="margin-top:8px">Hold the grip button (or Space / ↑) to open the throttle. Tap it to feather. Closing it brings in engine braking. Springs, flyballs, pulleys and weights can be changed mid-ride. The Results table still shows the full-throttle run.</p>
+  </div>
+  <p class="note" id="rpmNote"></p>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h2>Run: engine rpm and speed vs time <span id="cvNote" style="font-weight:400;color:var(--mute)">(dashed = stock setup)</span></h2>
+  <canvas id="cv"></canvas>
+  <p class="tip" id="tip"></p>
+ </div>
+</div>
+
+<div>
+ <div class="card" id="setupCard" aria-hidden="true">
+  <h2>Setup</h2>
+  <p class="sethead">Tiny tips under each box 🌸 Change one thing at a time to see what it does.</p>
+  <label>Flyballs (six rollers, set in opposite pairs)</label>
+  <p class="hint "><span class="e" aria-hidden="true">⚪</span><span><b>Heavier</b> = shifts earlier, lower rpm. <b>Lighter</b> = higher-rpm shift.</span></p>
+  <details class="more"><summary>💡 More about flyballs</summary><div class="mb"><div class="r"><b>🧸 What</b><span>6 rollers in the drive pulley; they fly out and push the belt up.</span></div><div class="r"><b>⬆️ Heavier</b><span>Shifts <b>earlier</b>, rpm lower — good for cruising/top-end.</span></div><div class="r"><b>⬇️ Lighter</b><span>Shifts <b>later</b>, rpm higher — punchier launch.</span></div><div class="r"><b>📍 Stock</b><span id="dFly"></span></div><p class="g"><b>🌟 Good to know:</b> Always keep weights matched in opposite pairs so the pulley stays balanced.</p><p class="t"><b>🎯 Try this:</b> Aim for the shift to start near the peak-torque rpm (see the spec table). Too low and the engine bogs, too high and you waste power.</p></div></details>
+  <div class="chips" id="allW"></div>
+  <label>Flyball Combination</label>
+  <p class="hint pk"><span class="e" aria-hidden="true">🎀</span><span>Two weights in pairs = in-between tune. <b>Custom</b> = type your own grams.</span></p>
+  <details class="more"><summary>💡 More about combinations</summary><div class="mb"><div class="r"><b>🎀 What</b><span>Two weights, 3 each, opposite pairs.</span></div><div class="r"><b>🍰 Why</b><span>Middle value — e.g. 10 g / 11 g ≈ 10.5 g.</span></div><div class="r"><b>✏️ Custom</b><span>Type any weights, 5–20 g.</span></div><p class="g"><b>🌟 Good to know:</b> The shift point follows the average of all six, so only the average weight matters in the model.</p></div></details>
+  <div class="chips" id="combo"></div>
+  <div class="row2" id="cust" style="display:none">
+   <div><label for="fA" style="margin-top:8px">Flyball A (grams)</label><input type="number" id="fA" min="5" max="40" step="0.1" value="10"></div>
+   <div><label for="fB" style="margin-top:8px">Flyball B (grams)</label><input type="number" id="fB" min="5" max="40" step="0.1" value="12"></div>
+  </div>
+  <p class="note" id="fbInfo" style="margin-top:6px"></p>
+  <label for="pul">Pulley set / ramp angle</label>
+  <p class="hint gn"><span class="e" aria-hidden="true">📐</span><span>Ramp shape = how fast the belt climbs. <b>Stock</b> is the safe baseline.</span></p>
+  <details class="more"><summary>💡 More about pulley sets</summary><div class="mb"><div class="r"><b>📐 Ramp angle</b><span>Belt climb slope. <b>Low</b> = shifts early, <b>high</b> = late.</span></div><div class="r"><b>🔁 Low / High</b><span>Low ratio = strong pull. High = relaxed top speed.</span></div><div class="r"><b>📍 Stock</b><span id="dPul"></span></div><div class="r"><b>🏷️ Aftermarket</b><span>UMA/JVT/TSMP/SUN/RS8/Hirc/GRACING — assumed values, wider spread than stock.</span></div><div class="r"><b>✨ 13.5°</b><span>Shifts earlier than stock, ~5% lower rpm.</span></div><p class="g"><b>🌟 Good to know:</b> Aftermarket figures are estimates, not brand data. Use them to compare, not as promises.</p></div></details>
+  <select id="pul"></select>
+  <div id="pcust" style="display:none;grid-template-columns:1fr 1fr 1fr;gap:8px">
+   <div><label for="pA" style="margin-top:8px">Ramp angle (°)</label><input type="number" id="pA" min="8" max="25" step="0.1" value="13.5"></div>
+   <div><label for="pL" style="margin-top:8px">Low ratio</label><input type="number" id="pL" min="2" max="3.2" step="0.01" value="2.40"></div>
+   <div><label for="pH" style="margin-top:8px">High ratio</label><input type="number" id="pH" min="0.6" max="1.1" step="0.01" value="0.85"></div>
+  </div>
+  <p class="note" id="pulInfo" style="margin-top:6px"></p>
+  <h2 style="margin:12px 0 0;font-size:13px">Pulley speed advantage vs stock pulley</h2>
+  <p class="hint gn"><span class="e" aria-hidden="true">✨</span><span>Vs stock: <b>green = gain, red = loss</b>.</span></p>
+  <table id="ptab"></table>
+  <p class="note" id="ptabNote" style="margin-top:6px"></p>
+  <label for="gear" style="margin-top:12px">Final gear set (rear reduction)</label>
+  <p class="hint gn"><span class="e" aria-hidden="true">⚙️</span><span><b>Taller</b> = lower revs, softer launch. <b>Shorter</b> = harder launch. Taller only helps with a stronger engine.</span></p>
+  <select id="gear"></select>
+  <input type="number" id="gC" min="2.2" max="3.8" step="0.01" value="2.92" style="display:none;margin-top:6px" aria-label="Custom rear reduction ratio">
+  <p class="note" id="gearInfo" style="margin-top:6px"></p>
+  <h2 style="margin:12px 0 0;font-size:13px">Gear set comparison</h2>
+  <table id="gtab"></table>
+  <p class="note" id="gtabNote" style="margin-top:6px"></p>
+  <label for="cs">Center spring (torque spring)</label>
+  <p class="hint yl"><span class="e" aria-hidden="true">🌀</span><span><b>Stiffer</b> = holds low gear, stronger uphill pull. <b>Softer</b> = upshifts sooner.</span></p>
+  <details class="more"><summary>💡 More about center springs</summary><div class="mb"><div class="r"><b>🌀 What</b><span>Spring on the driven pulley; fights the flyballs.</span></div><div class="r"><b>⬆️ Stiffer</b><span>Shift starts <b>later</b>, rpm higher, better hill pull.</span></div><div class="r"><b>⬇️ Softer</b><span>Belt moves up <b>sooner</b>, rpm drops earlier.</span></div><div class="r"><b>📍 Stock</b><span id="dCs"></span></div><p class="g"><b>🌟 Good to know:</b> Very stiff springs push the shift beyond the power-peak rpm, which can hold the bike back.</p><p class="t"><b>🎯 Try this:</b> Pair a stiffer center spring with heavier flyballs to balance them out. Change one thing at a time to see the difference.</p></div></details>
+  <select id="cs"></select>
+  <input type="number" id="csC" min="300" max="4000" step="50" value="1300" style="display:none;margin-top:6px" aria-label="Custom center spring rpm rating">
+  <label for="ks">Clutch spring</label>
+  <p class="hint pk"><span class="e" aria-hidden="true">🔩</span><span>Sets grab rpm. <b>Higher</b> = later, punchier. <b>Lower</b> = earlier, smoother.</span></p>
+  <details class="more"><summary>💡 More about clutch springs</summary><div class="mb"><div class="r"><b>🔩 What</b><span>Holds clutch shoes; sets when the bike moves.</span></div><div class="r"><b>⬆️ Higher rating</b><span>Grabs at <b>higher rpm</b> — punchier launch.</span></div><div class="r"><b>⬇️ Lower rating</b><span>Grabs at <b>lower rpm</b> — smoother, softer launch.</span></div><div class="r"><b>📍 Stock</b><span id="dKs"></span></div><p class="g"><b>🌟 Good to know:</b> It only changes the launch. After the clutch locks, the center spring and flyballs take over.</p><p class="t"><b>🎯 Try this:</b> Pick a spring that engages near where the engine makes good torque. Too stiff and the clutch slips or feels jumpy.</p></div></details>
+  <select id="ks"></select>
+  <input type="number" id="ksC" min="300" max="4000" step="50" value="1200" style="display:none;margin-top:6px" aria-label="Custom clutch spring rpm rating">
+  <label for="exh">Exhaust / muffler</label>
+  <p class="hint "><span class="e" aria-hidden="true">💨</span><span>Freer exhaust = a bit more top-end. Small gains — see table below.</span></p>
+  <details class="more"><summary>💡 More about exhaust</summary><div class="mb"><div class="r"><b>💨 What</b><span>How freely gas leaves the engine.</span></div><div class="r"><b>🔊 Slip-on</b><span>Muffler only: ~+2.5% torque @7,000, +3.5% @8,500 rpm.</span></div><div class="r"><b>🔥 Full exhaust</b><span>Pipe + muffler: ~+4.5% @7,000, +7% @8,500, ~−3% below 5,000 rpm.</span></div><p class="g"><b>🌟 Good to know:</b> These are estimates, not dyno data. Real results depend on the brand and on tuning.</p></div></details>
+  <select id="exh"><option value="stock">Stock muffler (stock)</option><option value="slip">Aftermarket slip-on muffler</option><option value="full">Aftermarket full exhaust (pipe + muffler)</option></select>
+  <table id="etab"></table>
+  <p class="note" id="exhInfo" style="margin-top:6px"></p>
+  <label for="rider">In-Ride Weight (KG)</label>
+  <p class="hint gn"><span class="e" aria-hidden="true">🧍</span><span>With gear on. Heavier = slower pickup, higher rpm uphill.</span></p>
+  <details class="more"><summary>💡 More about rider weight</summary><div class="mb"><div class="r"><b>🧍 What</b><span>You + helmet, jacket, bag.</span></div><div class="r"><b>⬆️ More weight</b><span>Slower pickup, harder on hills.</span></div><div class="r"><b>⬇️ Less weight</b><span>Quicker pickup, slightly higher top speed.</span></div><div class="r"><b>📍 Calibration</b><span id="dCal"></span></div></div></details>
+  <input type="number" id="rider" min="40" max="150" value="70">
+  <label for="obr">OBR Weight (KG)</label>
+  <p class="hint yl"><span class="e" aria-hidden="true">🎒</span><span>Passenger behind you. Solo? Leave at <b>0</b>.</span></p>
+  <details class="more"><summary>💡 More about OBR weight</summary><div class="mb"><div class="r"><b>🎒 What</b><span>Own Back Rider — your passenger.</span></div><div class="r"><b>💡 Tip</b><span>Two-up = slower. Heavier load may need stiffer springs.</span></div></div></details>
+  <input type="number" id="obr" min="0" max="150" step="0.5" value="0">
+  <label for="box">Top Box Weight (KG)</label>
+  <p class="hint "><span class="e" aria-hidden="true">📦</span><span>Box + cargo weight. None? Leave at <b>0</b>.</span></p>
+  <details class="more"><summary>💡 More about top box weight</summary><div class="mb"><div class="r"><b>📦 What</b><span>Box + cargo (weight only; drag not counted).</span></div><div class="r"><b>💡 Tip</b><span>Normal delivery box: 3–5 kg.</span></div></div></details>
+  <input type="number" id="box" min="0" max="30" step="0.5" value="0">
+  <label for="road">Road</label>
+  <p class="hint pk"><span class="e" aria-hidden="true">🛣️</span><span><b>Uphill %</b> = climb per 100 m. <b>Straight →</b> = flat, then hill.</span></p>
+  <details class="more"><summary>💡 More about roads</summary><div class="mb"><div class="r"><b>🛣️ Straight</b><span>Flat — best for top speed/acceleration.</span></div><div class="r"><b>⛰️ Uphill %</b><span>Climb per 100 m (10% = 10 m up). Steeper = higher rpm, more pull.</span></div><div class="r"><b>➡️⛰️ Straight → uphill</b><span>Flat first, hill starts after your set distance.</span></div><div class="r"><b>✏️ Custom</b><span>Grade 1%–35%.</span></div><p class="t"><b>🎯 Try this:</b> If the engine drops well below its peak-torque rpm on a hill, try a stiffer center spring or lighter flyballs.</p></div></details>
+  <select id="road"><option value="0">Straight (flat)</option><option value="5">Uphill 5%</option><option value="10">Uphill 10%</option><option value="15">Uphill 15%</option><option value="20">Uphill 20%</option><option value="custom">Uphill custom…</option><option value="mix5">Straight → uphill 5%</option><option value="mix10">Straight → uphill 10%</option><option value="mixC">Straight → uphill custom…</option><option value="circ0">Circuit Racing road · flat curves</option><option value="circ10">Circuit Racing road · banked curves 10°</option><option value="circ20">Circuit Racing road · banked curves 20°</option></select>
+  <input type="number" id="roadC" min="1" max="35" step="0.5" value="8" style="display:none;margin-top:6px" aria-label="Custom uphill grade in percent">
+  <input type="number" id="roadF" min="50" max="5000" step="50" value="300" style="display:none;margin-top:6px" aria-label="Straight length in metres before the hill">
+  <p class="note" id="roadInfo" style="margin-top:6px"></p>
+  <label for="env">Panahon at taas ng lugar</label>
+  <p class="hint gn"><span class="e" aria-hidden="true">🌡️</span><span>Mainit/mataas = manipis ang hangin = <b>humihina ang makina</b>. Stock test sa same condition.</span></p>
+  <details class="more"><summary>💡 More about weather</summary><div class="mb"><div class="r"><b>🌡️ Init</b><span>Mainit na hangin = mas manipis = mas konting hangin/gasolina.</span></div><div class="r"><b>⛰️ Taas</b><span>−10 to −12% power per 1,000 m (Baguio ≈ −15%).</span></div><div class="r"><b>📍 Standard</b><span>25°C, sea level (default calibration).</span></div></div></details>
+  <select id="env"><option value="std">Standard · 25°C, sea level</option><option value="hot">Mainit na hapon · 35°C, sea level</option><option value="cool">Malamig na umaga · 22°C, sea level</option><option value="tgy">Tagaytay · 640 m, 26°C</option><option value="bag">Baguio · 1,500 m, 20°C</option><option value="mtn">Bundok · 2,000 m, 16°C</option></select>
+  <label for="wnd">Hangin</label>
+  <select id="wnd"><option value="0">Walang hangin</option><option value="h10">Hangin sa harap · 10 km/h</option><option value="h20">Hangin sa harap · 20 km/h</option><option value="t10">Hangin sa likod · 10 km/h</option><option value="t20">Hangin sa likod · 20 km/h</option></select>
+  <p class="note" id="envInfo" style="margin-top:6px"></p>
+  <details class="more" id="calBox"><summary>🎯 I-calibrate sa totoong motor mo (optional)</summary><div class="mb">
+   <div class="r"><b>🎯 Bakit</b><span>Ang model ay estimate. Ilagay ang totoong numero ng <b>stock</b> mong motor para ikabit sa totoong buhay ang lahat ng resulta.</span></div>
+   <label for="calT" style="margin-top:8px">Totoong stock 0 to 201 m (segundo)</label>
+   <input type="number" id="calT" min="7" max="30" step="0.01" placeholder="hal. 12.8" inputmode="decimal">
+   <label for="calV">Totoong stock top speed (km/h)</label>
+   <input type="number" id="calV" min="60" max="260" step="1" placeholder="hal. 118" inputmode="numeric">
+   <div class="ctl"><button id="calGo" type="button" class="pri">Gamitin ang calibration</button></div>
+   <p class="note" id="calInfo" style="margin-top:6px"></p>
+   <p class="note">Gamit ang timbang mo sa taas (In-Ride Weight) at standard na hangin. Naaalala ito sa phone na ito para sa bawat motor. Iwanang blangko para bumalik sa default.</p>
+  </div></details>
+  <div class="ctl setupActions"><button id="reset">Reset to stock</button><button type="button" id="setupOk">Ok nako jan!</button></div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h2>Results for this setup</h2>
+  <div class="sum" id="sumChips" aria-label="Your current setup"></div>
+  <div class="rbar"><button type="button" class="pri" id="shareChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg><span>Send to chat</span></button><button type="button" id="shareCopy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92S19.61 16.08 18 16.08z"/></svg><span>Share / copy</span></button></div>
+  <p class="hint "><span class="e" aria-hidden="true">📊</span><span>Your run vs stock. <b>Green = better, red = worse.</b></span></p>
+  <table id="res"></table>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h2 id="specH">Specs used</h2>
+  <table id="spec"></table>
+  <p class="note" id="specNote"></p>
+ </div>
+</div>
+</div>
+
+<div class="kfoot">
+ <div><b>Y-SprintCom Tuning</b> · simulated CVT model, use it for relative changes from stock.</div>
+ <span class="cr">Developed by MoDev Renz Zy</span>
+</div>
+</div>
+<div class="toast" id="ktoast" role="status"></div>
+<div id="setupBack" hidden></div>
+<button id="setupFab" type="button" aria-label="Open setup" aria-expanded="false" title="Setup"><span aria-hidden="true" style="font-size:26px;line-height:1">🔧</span></button>
+<button id="rsFab" type="button" aria-label="Results at ranking" title="Results at ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg><b id="rsCnt"></b></button>
+<div id="finCard" role="dialog" aria-live="polite" aria-label="Resulta ng race">
+ <button class="x" id="fcX" type="button" aria-label="Isara">×</button>
+ <div class="t" id="fcT"></div><div class="tm" id="fcTm"></div>
+ <div class="ln" id="fcL1"></div><div class="ln" id="fcL2"></div>
+ <div class="rkl" id="fcRk" style="display:none"></div>
+ <div class="q">Gusto mo bang i-share sa GC ang CVT set mo?</div>
+ <div class="bt"><button class="pri" id="fcShare" type="button">📣 I-share sa GC</button><button id="fcRes" type="button">🏆 Results</button></div>
+</div>
+<div id="rsSheet" role="dialog" aria-modal="true" aria-label="Results at ranking">
+ <div class="bd" id="rsBd"></div>
+ <div class="pn">
+  <div class="hd"><div class="tr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg></div><div><h3>Results &amp; Ranking</h3><small id="rsSub">Lahat ng nag-tuning at nag-race</small></div><button class="x" id="rsX" type="button" aria-label="Isara">×</button></div>
+  <div class="tabs" id="rsTabs"><button data-t="rank" class="on">🏆 Ranking</button><button data-t="users">👥 Per rider</button><button data-t="me">🙋 Akin</button></div>
+  <div class="flt" id="rsFlt">
+   <select id="rsBike" aria-label="Motor"></select>
+   <div class="chips" id="rsDist"><button data-d="100">100 m</button><button data-d="201" class="on">201 m</button><button data-d="402">402 m</button><button data-d="1000">1 km</button></div>
+   <div class="chips" id="rsOpt"><button data-m="auto" class="on">⚙️ Auto</button><button data-m="manual">🕹️ Manual</button><button data-b="time" class="on" style="margin-left:6px">⏱ Pinakamabilis</button><button data-b="gain">📈 Pinakamalaki ang improve</button></div>
+  </div>
+  <div class="sc" id="rsBody"></div>
+ </div>
+</div>
+<canvas id="rsFx" aria-hidden="true"></canvas>
+
+<script>
+/* material ripple */
+document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement('span');s.className='rip';s.style.width=s.style.height=d+'px';s.style.left=(e.clientX-r.left-d/2)+'px';s.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(s);setTimeout(function(){s.remove();},600);});
+</script>
+<script>
+(function(){
+var SP={rmax:10000,vmax:140,rP:8000,rT:6500,kg:116,cyl:1,cda:0.364,low:2.40,high:0.85,fin:8.0,rw:0.2678,eff:0.82,W:2000,S0:6000,eng0:2700,T:26,dt:0.02};
+/* ---- realism layer (v1.8): weather / altitude, wind, clutch slip launch, and calibration to the rider's real stock bike ---- */
+var ENV={pw:1,rho:1,wind:0},CAL={k:1};
+var ENVP={std:['Standard · 25°C, sea level',25,0],hot:['Mainit na hapon · 35°C, sea level',35,0],cool:['Malamig na umaga · 22°C, sea level',22,0],tgy:['Tagaytay · 640 m, 26°C',26,640],bag:['Baguio · 1,500 m, 20°C',20,1500],mtn:['Bundok · 2,000 m, 16°C',16,2000]};
+var WINDP={'0':['Walang hangin',0],h10:['Hangin sa harap · 10 km/h',10],h20:['Hangin sa harap · 20 km/h',20],t10:['Hangin sa likod · 10 km/h',-10],t20:['Hangin sa likod · 20 km/h',-20]};
+/* Air: dry-air pressure (altitude, 70% humidity) and intake temperature set the engine power (SAE J1349 style) and the air density (drag). Standard = 25°C, sea level = no change. */
+function envCalc(T,h){var P=101.325*Math.pow(1-2.25577e-5*h,5.25588),es=0.6108*Math.exp(17.27*T/(T+237.3)),e=0.7*es,Pd=P-e,K=T+273.15;return{pw:(Pd/99.1)*Math.sqrt(298.15/K),rho:Pd*1000/(287.05*K)+e*1000/(461.5*K),P:P};}
+/* Clutch: torque capacity grows with rpm^2 above the engagement rpm. Sized so a stock clutch holds about 1.35x its engagement rpm while it slips. */
+function kcOf(){var e0=SP.eng0+800,rq=e0*1.35;return tq(rq)/(rq*rq-e0*e0);}
+function slipEq(d,th,k,KC){var lo=d.eng+1,hi=Math.max(d.eng+2,SP.rP*1.32);for(var i=0;i<26;i++){var m=(lo+hi)/2;if(th*tqx(m,k)-KC*(m*m-d.eng*d.eng)>0)lo=m;else hi=m;}return(lo+hi)/2;}
+function fin(c){return SP.fin*(c.fdr||1);}
+var TQ=[[1500,6.5],[2500,9.5],[3500,11.6],[4500,13.2],[5500,13.9],[6500,14.2],[7000,13.9],[8000,13.5],[8500,12.4],[9000,10.6],[9500,7.8],[10000,3.5],[10500,0]];
+function tq(r){if(r<=TQ[0][0])return TQ[0][1];for(var i=1;i<TQ.length;i++){if(r<=TQ[i][0]){var a=TQ[i-1],b=TQ[i];return a[1]+(b[1]-a[1])*(r-a[0])/(b[0]-a[0]);}}return 0;}
+var _elC={};function $(i){var e=_elC[i];if(!e||!e.isConnected){e=document.getElementById(i);if(e)_elC[i]=e;}return e;}function _tx(i,v){var e=$(i);if(e&&e._txv!==v){e._txv=v;e.textContent=v;}}
+/* Exhaust torque multipliers vs rpm. ASSUMED estimates, not dyno data. */
+var EXN={stock:'Stock muffler',slip:'Aftermarket slip-on muffler',full:'Aftermarket full exhaust (pipe + muffler)'};
+var EXM={slip:[[1500,0.99],[4000,0.99],[5500,1.0],[7000,1.025],[8500,1.035],[10000,1.03]],full:[[1500,0.97],[4000,0.97],[5500,1.0],[7000,1.045],[8500,1.07],[10000,1.06]]};
+function tqx(r,k){var m=1;if(k&&EXM[k]){var a=EXM[k];if(r<=a[0][0])m=a[0][1];else if(r>=a[a.length-1][0])m=a[a.length-1][1];else for(var i=1;i<a.length;i++)if(r<=a[i][0]){m=a[i-1][1]+(a[i][1]-a[i-1][1])*(r-a[i-1][0])/(a[i][0]-a[i-1][0]);break;}}return tq(r)*m*ENV.pw;}
+var WEIGHTS=[9,10,11,12,13],CS=[800,1000,1200,1500,2000],KS=[800,1000,1500,2000];
+var STOCKG=13;var STOCK={a:STOCKG,b:STOCKG,cs:800,ks:800,rider:70,obr:0,box:0,pul:'stock',pA:15,pL:2.40,pH:0.85};
+var COMBOS=[['10 g / 11 g',10,11],['11 g / 12 g',11,12]],sel='all'+STOCKG;
+var cfg=Object.assign({},STOCK);
+
+/* Pulley sets. Stock ramp angle (15 deg) and the aftermarket figures are ASSUMED estimates, not manufacturer data. */
+var AFT={ang:15,lo:2.45,hi:0.80,W:1900,eff:0.83};
+var PUL={
+ stock:{n:'Stock pulley',ang:15,lo:2.40,hi:0.85,W:2000,eff:0.82},
+ r135:{n:'13.5° ramp (aftermarket)',ang:13.5,lo:2.40,hi:0.85,W:2000,eff:0.82},
+ uma:Object.assign({n:'UMA Racing'},AFT),
+ jvt:Object.assign({n:'JVT Racing'},AFT),
+ tsmp:Object.assign({n:'TSMP Pulley'},AFT),
+ sun:Object.assign({n:'SUN Racing'},AFT),
+ rs8:Object.assign({n:'RS8 Racing Taragsit'},AFT),
+ hirc:Object.assign({n:'Hirc Pulley Set'},AFT),
+ grac:Object.assign({n:'GRACING Pulley Set'},AFT)
+};
+/* Rear (secondary) gear sets. Stock 12/35 (2.92). Sizes are NMAX/Aerox 155 family sets, which share the Lexi 155 gear case. Fit and effect are ASSUMED, not tested. */
+var GEARS={stock:{n:'Stock 12/35 · 2.92',r:35/12},g33:{n:'12/33 · 2.75 (taller)',r:33/12},g27:{n:'10/27 · 2.70 (taller)',r:2.7},g25:{n:'10/25 · 2.50 (taller)',r:2.5},g42:{n:'13/42 · 3.23 (shorter)',r:42/13}};
+var GKEYS=['stock','g33','g27','g25','g42'];
+var PKEYS=['stock','r135','uma','jvt','tsmp','sun','rs8','hirc','grac'];
+/* Drive pulley colour per set (display only; just to tell the sets apart) */
+var PCOL={r135:'#0a46c4',uma:'#e4002b',jvt:'#f2a900',tsmp:'#7b3fe4',sun:'#ff6a00',rs8:'#1f9d55',hirc:'#00a7b5',grac:'#2b2f36',custom:'#d6249f'};
+function setDisc(k){
+ var e=document.getElementById('driveDisc'),c=PCOL[k];if(!e)return;
+ if(!c){e.setAttribute('fill','var(--disc)');e.setAttribute('stroke','var(--line)');e.setAttribute('stroke-width','1');e.removeAttribute('fill-opacity');}
+ else{e.setAttribute('fill',c);e.setAttribute('fill-opacity','.28');e.setAttribute('stroke',c);e.setAttribute('stroke-width','3');}
+}
+function derive(c){
+ var m=(3*c.a+3*c.b)/6,P=c.pul==='custom'?{n:'Custom pulley',ang:c.pA,lo:c.pL,hi:c.pH,W:SP.W,eff:0.82}:(PUL[c.pul]||PUL.stock);
+ var angF=Math.sqrt(Math.tan(P.ang*Math.PI/180)/Math.tan(15*Math.PI/180));
+ return{S:SP.S0*Math.sqrt((c.cs/800)*(STOCKG/m))*angF,eng:SP.eng0+c.ks,m:m,pn:P.n,ang:P.ang,lo:P.lo,hi:P.hi,W:P.W,eff:P.eff*CAL.k};
+}
+function fr(rpm,d){var x=Math.max(0,Math.min(1,(rpm-d.S)/d.W));var s=x*x*(3-2*x);return{r:d.lo-(d.lo-d.hi)*s,p:s};}
+
+var CIRC=-1,TRK_L=1000,TRKP=[[40,150],[35,90],[80,45],[150,40],[210,70],[270,60],[330,35],[400,40],[460,55],[520,90],[525,140],[480,175],[420,160],[380,185],[330,215],[260,220],[200,195],[140,215],[80,210]],TRKCAP=null,TRKPTS=[],TRKKAP=null,TRKSG=[],TRKLEN=1,TRKSC=1,TRKBANK=-2;
+function buildTrack(){var P=TRKP,n=P.length,pts=[],i;
+ for(i=0;i<n;i++){var p0=P[(i+n-1)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
+  for(var k=0;k<30;k++){var t=k/30,t2=t*t,t3=t2*t;pts.push([0,1].map(function(c){return 0.5*((2*p1[c])+(-p0[c]+p2[c])*t+(2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*t2+(-p0[c]+3*p1[c]-3*p2[c]+p3[c])*t3);}));}}
+ var N=pts.length,cum=[0];for(i=1;i<=N;i++){var a=pts[i-1],b=pts[i%N];cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
+ var len=cum[N],sc=TRK_L/len;TRKPTS=pts;TRKLEN=len;TRKSC=sc;
+ function at(q){q=((q%len)+len)%len;var lo=0,hi=N;while(hi-lo>1){var m=(lo+hi)>>1;if(cum[m]<=q)lo=m;else hi=m;}var a=pts[lo],b=pts[(lo+1)%N],f=(q-cum[lo])/((cum[lo+1]-cum[lo])||1);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];}
+ var kap=[],sg=[],h=12/sc;
+ for(i=0;i<TRK_L;i++){var q=i/sc,A=at(q-h),B=at(q),C=at(q+h),a1=Math.atan2(B[1]-A[1],B[0]-A[0]),a2=Math.atan2(C[1]-B[1],C[0]-B[0]),d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;kap.push(Math.abs(d)/24);sg.push(d/24);}
+ TRKKAP=kap;var sm=[];for(i=0;i<TRK_L;i++){var sum=0;for(var j=-8;j<=8;j++)sum+=sg[(i+j+TRK_L)%TRK_L];sm.push(sum/17);}TRKSG=sm;}
+function trkCaps(bank){if(TRKBANK===bank)return;TRKBANK=bank;var th=bank*Math.PI/180,mu=0.8,kb=(mu+Math.tan(th))/(1-mu*Math.tan(th)),M=TRK_L,cap=[],i;
+ for(i=0;i<M;i++){var R=Math.max(18,1/Math.max(TRKKAP[i],1e-4));cap.push(Math.min(100,Math.sqrt(9.81*R*kb)));}
+ for(i=2*M-1;i>=0;i--){var ix=i%M,nx=(i+1)%M;cap[ix]=Math.min(cap[ix],Math.sqrt(cap[nx]*cap[nx]+2*7));}
+ TRKCAP=cap;}
+function trkCap(x){if(!TRKCAP)return 1e9;return TRKCAP[Math.floor(((x%TRK_L)+TRK_L)%TRK_L)];}
+buildTrack();
+(function(){var W=0.5,ox=196,oy=486,pts=TRKPTS,d='',i;for(i=0;i<pts.length;i++)d+=(i?'L':'M')+(ox+pts[i][0]*W).toFixed(1)+' '+(oy+pts[i][1]*W).toFixed(1);d+='Z';
+ var a=pts[0],b=pts[3],nx=-(b[1]-a[1]),ny=(b[0]-a[0]),nl=Math.hypot(nx,ny)||1;nx=nx/nl*5;ny=ny/nl*5;
+ var sx=ox+a[0]*W,sy=oy+a[1]*W;
+ $('circG').innerHTML='<rect x="10" y="490" width="620" height="114" rx="18" fill="#eaf0fb" stroke="var(--line)"/>'
+ +'<path id="circTrk" d="'+d+'" fill="none" stroke="#2a3446" stroke-width="9" stroke-linejoin="round"/>'
+ +'<path d="'+d+'" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="4 4" opacity=".85"/>'
+ +'<line x1="'+(sx-nx).toFixed(1)+'" y1="'+(sy-ny).toFixed(1)+'" x2="'+(sx+nx).toFixed(1)+'" y2="'+(sy+ny).toFixed(1)+'" stroke="#e4002b" stroke-width="3"/>'
+ +'<text x="24" y="512" font-size="11" font-weight="700" fill="#14213d">TRACK MAP</text><text id="circInfo" x="24" y="528" font-size="10.5" fill="#14213d"></text>'
+ +'<g font-size="11" fill="#14213d"><circle cx="520" cy="514" r="5" fill="#0033a0" stroke="#fff" stroke-width="1.5"/><text x="529" y="518">You</text><circle cx="520" cy="532" r="5" fill="#7d8aa0" stroke="#fff" stroke-width="1.5"/><text x="529" y="536">Stock</text><circle cx="520" cy="550" r="5" fill="#e09a00" stroke="#fff" stroke-width="1.5"/><text x="529" y="554">Rival</text></g>'
+ +'<circle id="cdR" r="4.5" fill="#e09a00" stroke="#fff" stroke-width="1.5"/><circle id="cdS" r="4.5" fill="#7d8aa0" stroke="#fff" stroke-width="1.5"/><circle id="cdP" r="5.5" fill="#0033a0" stroke="#fff" stroke-width="2"/>';
+})();
+var CH={N:34,dz:5,k:0.16,G:12,lean:0,roll:0,bg:0,lastX:null,pP:1/(1+1.6*0.16)};
+function trkSg(x){return TRKSG.length?TRKSG[Math.floor(((x%TRK_L)+TRK_L)%TRK_L)]:0;}
+function leanAt(xo,vv){var sg=trkSg(xo),raw=Math.atan(vv*vv*Math.abs(sg)/9.81)*180/Math.PI-Math.max(0,CIRC);raw=Math.max(0,Math.min(50,raw));return (sg<0?-1:1)*raw;}
+function riderMk(id,body,acc,helm){
+ return '<g id="'+id+'" style="display:none"><ellipse cx="0" cy="2" rx="32" ry="5" fill="#000" opacity=".28"/><g id="'+id+'L">'
+ +'<rect x="-6" y="-36" width="12" height="36" rx="5" fill="#14213d"/><rect x="-6" y="-22" width="12" height="3" fill="#fff" opacity=".35"/>'
+ +'<path d="M-19 -38 Q0 -58 19 -38 L13 -26 L-13 -26 Z" fill="'+body+'"/><rect x="-7" y="-45" width="14" height="3.5" rx="1.7" fill="#ff2a3d"/>'
+ +'<g id="'+id+'T"><rect x="-19" y="-74" width="10" height="38" rx="5" fill="#14213d"/><rect x="9" y="-74" width="10" height="38" rx="5" fill="#14213d"/>'
+ +'<g id="'+id+'K"><circle cx="21" cy="-54" r="5.5" fill="#f2a900" stroke="#14213d" stroke-width="1.5"/></g>'
+ +'<path d="M-16 -100 Q0 -108 16 -100 L18 -66 L-18 -66 Z" fill="'+acc+'"/><rect x="-3" y="-100" width="6" height="32" fill="#fff" opacity=".4"/>'
+ +'<g stroke="'+acc+'" stroke-width="7" stroke-linecap="round"><line x1="-15" y1="-94" x2="-27" y2="-72"/><line x1="15" y1="-94" x2="27" y2="-72"/></g>'
+ +'<circle cx="0" cy="-110" r="11.5" fill="'+helm+'"/><rect x="-11.5" y="-112" width="23" height="3" fill="#fff" opacity=".6"/></g>'
+ +'<rect x="-34" y="-74" width="14" height="4.5" rx="2" fill="#14213d"/><rect x="20" y="-74" width="14" height="4.5" rx="2" fill="#14213d"/>'
+ +'</g></g>';}
+function setRider(id,lean){var a=Math.abs(lean),sg=lean<0?-1:1;
+ $(id+'L').setAttribute('transform','rotate('+lean.toFixed(1)+')');
+ $(id+'T').setAttribute('transform','translate('+(sg*a*0.28).toFixed(1)+' 0)');
+ $(id+'K').setAttribute('transform','scale('+sg+' 1)');$(id+'K').setAttribute('opacity',Math.min(1,a/22).toFixed(2));}
+(function(){var mt='',k;for(k=0;k<4;k++){var tx=k*640-640;mt+='<path transform="translate('+tx+' 0)" d="M0 384 L50 352 L95 372 L160 338 L235 376 L300 350 L360 380 L430 342 L500 374 L560 354 L640 384 Z" fill="#9db3d9"/><path transform="translate('+tx+' 0)" d="M0 384 L70 366 L140 380 L220 360 L300 382 L390 364 L470 380 L560 362 L640 384 Z" fill="#7f9cc9"/>';}
+ $('chaseG').innerHTML='<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb9f5"/><stop offset="1" stop-color="#e8f4ff"/></linearGradient></defs>'
+ +'<g id="chWorld"><rect x="-140" y="180" width="920" height="204" fill="url(#skyG)"/><g id="chBg">'+mt+'</g><rect x="-140" y="382" width="920" height="300" fill="#6cbf55"/>'
+ +'<path id="chGd" fill="#5aab46"/><path id="chRumR" fill="#e4002b"/><path id="chRumW" fill="#fff"/><path id="chRdA" fill="#4b5567"/><path id="chRdB" fill="#424b5d"/><path id="chDash" fill="#fff" opacity=".9"/><path id="chStart" fill="#fff"/><path id="chPost" fill="#fff" stroke="#e4002b" stroke-width=".6"/>'
+ +riderMk('chS','#9aa6b8','#d3dae4','#5a6785')+riderMk('chR','#f2a900','#14213d','#14213d')+'</g>'
+ +riderMk('chP','var(--bk)','var(--bk2)','var(--bk2)')
+ +'<rect x="18" y="458" width="216" height="18" rx="9" fill="#14213d" opacity=".72"/><text id="chInfo" x="126" y="470.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff"></text>';
+ $('chP').style.display='';})();
+function chaseFrame(x,xs,xr,v,vs,vr,t){
+ var N=CH.N,dz=CH.dz,k=CH.k,H0=382,HB=500,hw=250,xc=x-1.6*dz,frac=((xc%dz)+dz)%dz/dz,base=Math.floor(xc/dz),P=[],Y=[],CX=[],W=[],off=0,dxa=0,i;
+ for(i=0;i<=N;i++){var ie=i-frac,p=1/(1+Math.max(ie,-0.5)*k);P.push(p);Y.push(H0+(HB-H0)*p);CX.push(320+off*p);W.push(hw*p);
+  var hc=trkSg(xc+(i+0.5)*dz)*dz/TRKSC*CH.G;dxa=Math.max(-70,Math.min(70,dxa+hc));off=Math.max(-1600,Math.min(1600,off+dxa));}
+ var gd='',rr='',rw='',ra='',rb='',ds='',st='',ps='';
+ function q(a,b,c,d,e,f,g,h){return 'M'+a.toFixed(1)+' '+b.toFixed(1)+'L'+c.toFixed(1)+' '+d.toFixed(1)+'L'+e.toFixed(1)+' '+f.toFixed(1)+'L'+g.toFixed(1)+' '+h.toFixed(1)+'Z';}
+ for(i=0;i<N;i++){var par=(base+i)&1,y1=Y[i],y2=Y[i+1],c1=CX[i],c2=CX[i+1],w1=W[i],w2=W[i+1],r1=w1*.14,r2=w2*.14;
+  if(par)gd+=q(-140,y1,780,y1,780,y2,-140,y2);
+  var rq=q(c1-w1-r1,y1,c1-w1,y1,c2-w2,y2,c2-w2-r2,y2)+q(c1+w1,y1,c1+w1+r1,y1,c2+w2+r2,y2,c2+w2,y2);
+  if(par)rr+=rq;else rw+=rq;
+  var road=q(c1-w1,y1,c1+w1,y1,c2+w2,y2,c2-w2,y2);if(par)ra+=road;else rb+=road;
+  if(par)ds+=q(c1-w1*.02,y1,c1+w1*.02,y1,c2+w2*.02,y2,c2-w2*.02,y2);
+  var m0=xc+(i-frac)*dz;if(Math.floor(m0/TRK_L)!==Math.floor((m0+dz)/TRK_L))st+=road;
+  if(((base+i)%4)===0){var p1=P[i],pw=3.2*p1,ph=26*p1;[c1-w1-r1*2.6,c1+w1+r1*2.6].forEach(function(px){ps+='M'+px.toFixed(1)+' '+y1.toFixed(1)+'h'+pw.toFixed(1)+'v'+(-ph).toFixed(1)+'h'+(-pw).toFixed(1)+'Z';});}
+ }
+ $('chGd').setAttribute('d',gd);$('chRumR').setAttribute('d',rr);$('chRumW').setAttribute('d',rw);$('chRdA').setAttribute('d',ra);$('chRdB').setAttribute('d',rb);$('chDash').setAttribute('d',ds);$('chStart').setAttribute('d',st);$('chPost').setAttribute('d',ps);
+ /* background + camera roll */
+ var dx=CH.lastX==null?0:x-CH.lastX;if(dx<0||dx>60)dx=0;CH.lastX=x;
+ CH.bg-=trkSg(x)*dx/TRKSC*400;var bs=((CH.bg%640)+640)%640-640;$('chBg').setAttribute('transform','translate('+bs.toFixed(1)+' 0)');
+ var tl=leanAt(x,v);CH.lean+=(tl-CH.lean)*0.18;
+ var sgn=trkSg(x+10)<0?-1:1,bankV=CIRC>0?Math.min(1,Math.abs(CH.lean)/20)*CIRC*0.45*(CH.lean<0?-1:1):0,tr=-(CH.lean*0.22+bankV);CH.roll+=(tr-CH.roll)*0.15;
+ $('chWorld').setAttribute('transform','rotate('+CH.roll.toFixed(2)+' 320 440)');
+ /* riders */
+ var S0=0.72;
+ $('chP').setAttribute('transform','translate(320 476) scale('+S0+')');setRider('chP',CH.lean);
+ function sp(id,xo,vo,lane){var g=xo-x,i2=1.6+g/dz+frac,el=$(id);if(g<-4||i2>N-0.5){el.style.display='none';return;}
+  i2=Math.max(0,i2);var a=Math.floor(i2),f=i2-a,b=Math.min(N,a+1),pp=P[a]+(P[b]-P[a])*f,yy=Y[a]+(Y[b]-Y[a])*f,cc=CX[a]+(CX[b]-CX[a])*f,ww=W[a]+(W[b]-W[a])*f;
+  el.style.display='';el.setAttribute('transform','translate('+(cc+lane*ww).toFixed(1)+' '+yy.toFixed(1)+') scale('+(S0*pp/CH.pP).toFixed(3)+')');setRider(id,leanAt(xo,vo));}
+ sp('chS',xs,vs,-0.42);sp('chR',xr,vr,0.42);
+ $('chInfo').textContent='CIRCUIT RACING ROAD · Lap '+(Math.floor(x/TRK_L)+1)+(CIRC>0?' · banked '+CIRC+'°':' · flat')+(trkCap(x)<30?' · CORNER':'');
+}
+function setMapMode(on){$('roadRot').style.display=on?'none':'';$('chaseG').style.display=on?'':'none';$('circG').style.display=on?'':'none';$('stageSvg').setAttribute('viewBox',on?'0 0 640 614':'0 0 640 496');}
+function circDots(x,xs,xr){var p=$('circTrk');if(!p)return;var L=p.getTotalLength();
+ [['cdP',x],['cdS',xs],['cdR',xr]].forEach(function(o){var q=p.getPointAtLength(((o[1]%TRK_L)/TRK_L)*L);$(o[0]).setAttribute('cx',q.x.toFixed(1));$(o[0]).setAttribute('cy',q.y.toFixed(1));});
+ $('circInfo').textContent='Lap '+(Math.floor(x/TRK_L)+1)+(CIRC>0?' · banked '+CIRC+'°':' · flat curves')+(trkCap(x)<30?' · CORNER':'');}
+function simLong(c){var t=SP.T;SP.T=200;var o=sim(c);SP.T=t;return o;}
+function topOf(c){var t=SP.T;SP.T=200;var v=sim(c).r.top;SP.T=t;return v;}
+function sim(c){
+ var d=derive(c),GR=c.grade||0,FL=c.flat||0,EX=c.exh||'stock',M=SP.kg+c.rider+c.obr+c.box,circ=2*Math.PI*SP.rw,v=0,x=0,eng=1700,lock=false,out=[];
+ var n=Math.round(SP.T/SP.dt),KC=kcOf(),tgt=slipEq(d,1,EX,KC);
+ for(var i=0;i<=n;i++){
+  var rpm,r,F=0;
+  if(!lock){eng=Math.min(tgt,eng+9000*SP.dt);rpm=eng;r=fr(eng,d).r;
+   if(eng>d.eng+5)F=Math.min(tqx(rpm,EX),KC*(rpm*rpm-d.eng*d.eng))*r*fin(c)*d.eff/SP.rw;   /* clutch slips: torque is limited by the clutch, not the engine */
+   if(eng>=tgt-1&&(v/circ*60)*fin(c)*r>=eng-2)lock=true;}
+  else{
+   var k=(v/circ*60)*fin(c),lo=d.hi,hi=d.lo;
+   for(var j=0;j<30;j++){var mid=(lo+hi)/2;if(fr(k*mid,d).r-mid>0)lo=mid;else hi=mid;}
+   r=(lo+hi)/2;rpm=k*r;
+   if(rpm<d.eng){rpm=d.eng;r=fr(rpm,d).r;}
+   F=tqx(rpm,EX)*r*fin(c)*d.eff/SP.rw;
+  }
+  var p=fr(rpm,d).p;
+  out.push({t:i*SP.dt,v:v,x:x,rpm:rpm,r:r,p:p,lock:lock,ps:tqx(rpm,EX)*rpm*2*Math.PI/60/735.5});
+  var vr=v+ENV.wind,Fd=0.5*1.2*ENV.rho*SP.cda*vr*Math.abs(vr)+0.015*M*9.81+M*9.81*Math.sin(Math.atan(x<FL?0:GR));
+  var a=(F-Fd)/(M*1.06);
+  v=Math.max(0,v+a*SP.dt);if(CIRC>=0&&lock)v=Math.min(v,trkCap(x));x+=v*SP.dt;
+ }
+ var res={top:(CIRC>=0?Math.max.apply(null,out.map(function(o){return o.v})):out[out.length-1].v)*3.6,topRpm:out[out.length-1].rpm,pk:0};
+ function first(f){for(var i=0;i<out.length;i++)if(f(out[i]))return out[i].t;return null;}
+ res.t60=first(function(o){return o.v*3.6>=60;});res.t100=first(function(o){return o.v*3.6>=100;});
+ res.d100=first(function(o){return o.x>=100;});res.d201=first(function(o){return o.x>=201;});
+ for(var i=0;i<out.length;i++)if(out[i].lock&&out[i].rpm>res.pk)res.pk=out[i].rpm;
+ var i201=null;for(var q=0;q<out.length;q++)if(out[q].x>=201){i201=out[q];break;}
+ res.v201=i201?i201.v*3.6:null;
+ res.d1000=first(function(o){return o.x>=1000;});
+ var i1k=null;for(var q2=0;q2<out.length;q2++)if(out[q2].x>=1000){i1k=out[q2];break;}
+ res.v1000=i1k?i1k.v*3.6:null;
+ return{d:d,o:out,r:res};
+}
+
+/* ---------- UI ---------- */
+function fillSel(el,arr,fmt,customLabel){el.innerHTML='';arr.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=fmt(v);el.appendChild(o);});if(customLabel){var o=document.createElement('option');o.value='custom';o.textContent=customLabel;el.appendChild(o);}}
+fillSel($('cs'),CS,function(v){return v+' rpm'+(v===800?' (stock)':'');},'Custom…');
+fillSel($('ks'),KS,function(v){return v+' rpm'+(v===800?' (stock)':'');},'Custom…');
+fillSel($('pul'),PKEYS,function(k){return PUL[k].n;},'Custom…');
+fillSel($('gear'),GKEYS,function(k){return GEARS[k].n;},'Custom ratio…');
+function addChip(box,label,key,fn){var b=document.createElement('button');b.textContent=label;b.dataset.k=key;b.onclick=function(){sel=key;if(fn)fn();read();};box.appendChild(b);}
+WEIGHTS.forEach(function(w){addChip($('allW'),'All '+w+' g'+(w===13?' (stock)':''),'all'+w);});
+COMBOS.forEach(function(c,i){addChip($('combo'),c[0],'c'+i);});
+addChip($('combo'),'Custom','custom');
+
+function read(){
+ var m=/^all(\d+)$/.exec(sel);
+ if(m){cfg.a=cfg.b=+m[1];}
+ else if(sel==='custom'){cfg.a=clamp(+$('fA').value||STOCKG,5,40);cfg.b=clamp(+$('fB').value||STOCKG,5,40);}
+ else{var c=COMBOS[+sel.slice(1)];cfg.a=c[1];cfg.b=c[2];}
+ $('cust').style.display=sel==='custom'?'grid':'none';
+ document.querySelectorAll('#allW button,#combo button').forEach(function(b){b.classList.toggle('on',b.dataset.k===sel);});
+ $('fbInfo').textContent=cfg.a===cfg.b?'Six rollers at '+cfg.a+' g. Average '+cfg.a.toFixed(2)+' g.':'3 × '+cfg.a+' g + 3 × '+cfg.b+' g, alternating around the pulley so each opposite pair has one of each. Average '+((3*cfg.a+3*cfg.b)/6).toFixed(2)+' g.';
+ $('csC').style.display=$('cs').value==='custom'?'block':'none';
+ $('ksC').style.display=$('ks').value==='custom'?'block':'none';
+ cfg.cs=$('cs').value==='custom'?clamp(+$('csC').value||800,300,4000):+$('cs').value;
+ cfg.ks=$('ks').value==='custom'?clamp(+$('ksC').value||800,300,4000):+$('ks').value;
+ cfg.pul=$('pul').value;setDisc(cfg.pul);
+ $('pcust').style.display=cfg.pul==='custom'?'grid':'none';
+ cfg.pA=clamp(+$('pA').value||15,8,25);cfg.pL=clamp(+$('pL').value||2.4,2,3.2);cfg.pH=clamp(+$('pH').value||0.85,0.6,1.1);
+ if(cfg.pH>=cfg.pL)cfg.pH=Math.max(0.6,cfg.pL-0.1);
+ $('pulInfo').textContent=cfg.pul==='stock'?'Stock pulley. Ramp angle assumed to be 15°.':cfg.pul==='r135'?'A lower ramp angle pushes the belt out with more force, so the CVT starts shifting earlier. Compared with an assumed 15° stock ramp.':cfg.pul==='custom'?'Enter the ramp angle and low/high ratios of your pulley set. Stock is assumed to be 15°, '+SP.low.toFixed(2)+' to '+SP.high.toFixed(2)+'.':'Brand specs are not built in. This uses a generic aftermarket racing pulley estimate: slightly wider ratio range ('+AFT.lo.toFixed(2)+' to '+AFT.hi.toFixed(2)+') and less friction. Pick Custom to enter your set’s measured values.';
+ cfg.gear=$('gear').value;$('gC').style.display=cfg.gear==='custom'?'block':'none';
+ var gr=cfg.gear==='custom'?clamp(+$('gC').value||GEARS.stock.r,GEARS.stock.r*.7,GEARS.stock.r*1.4):(GEARS[cfg.gear]||GEARS.stock).r;cfg.fdr=gr/GEARS.stock.r;
+ $('gearInfo').textContent='Rear reduction '+gr.toFixed(2)+' : 1 (stock '+GEARS.stock.r.toFixed(2)+' : 1). Overall final '+(SP.fin*cfg.fdr).toFixed(2)+' : 1 (stock '+SP.fin.toFixed(2)+' : 1).'+(cfg.fdr<0.995?' Taller gearing: lower revs at speed and a softer launch. It only adds top speed if the engine has power to spare.':cfg.fdr>1.005?' Shorter gearing: quicker launch, but the engine revs past peak power sooner, so top speed drops a little.':' Stock gearing.')+(B.fam?' Sizes are NMAX/Aerox 155 sets that share the Lexi 155 gear case. Fit and results are assumed, so check with your seller.':' Ratios are scaled from an assumed stock gear set. Fit and results are estimates, so check with your seller.');
+ cfg.rider=clamp(+$('rider').value||70,40,150);
+ var rv=$('road').value,mix=/^mix/.test(rv),gp=(rv==='custom'||rv==='mixC')?clamp(+$('roadC').value||0,0,35):rv==='mix5'?5:rv==='mix10'?10:+rv;
+ $('roadC').style.display=(rv==='custom'||rv==='mixC')?'block':'none';$('roadF').style.display=mix?'block':'none';
+ var circ=/^circ/.test(rv);CIRC=circ?+rv.slice(4):-1;if(circ){gp=0;$('roadC').style.display='none';trkCaps(CIRC);}setMapMode(circ);
+ cfg.grade=gp/100;cfg.flat=mix?clamp(+$('roadF').value||300,50,5000):0;
+ $('roadInfo').textContent=circ?'Circuit racing road lap of 1,000 m with tight corners, a hairpin and fast sweepers. '+(CIRC>0?'Corners are banked '+CIRC+'°, so you can carry more speed through them. ':'Flat corners, so you must brake harder. ')+'You brake before each corner and accelerate out. Stock comparison runs the same circuit.':mix?'Straight for '+Math.round(cfg.flat)+' m, then uphill '+gp.toFixed(1)+'% ('+(Math.atan(cfg.grade)*180/Math.PI).toFixed(1)+'°). Stock comparison runs the same road.':cfg.grade>0?'Uphill '+gp.toFixed(1)+'% grade ('+(Math.atan(cfg.grade)*180/Math.PI).toFixed(1)+'°). Stock comparison is on the same hill.':'Straight, level road.';
+ cfg.exh=$('exh').value;
+ (function(){var ep=ENVP[$('env').value]||ENVP.std,ec=envCalc(ep[1],ep[2]),es=envCalc(25,0),wp=WINDP[$('wnd').value]||WINDP['0'];
+  ENV.pw=ec.pw/es.pw;ENV.rho=ec.rho/es.rho;ENV.wind=wp[1]/3.6;cfg.env=$('env').value;cfg.wnd=$('wnd').value;
+  $('envInfo').textContent=(ep[2]?'Presyon ng hangin '+ec.P.toFixed(0)+' kPa. ':'')+'Lakas ng makina '+(ENV.pw>=1?'+':'')+((ENV.pw-1)*100).toFixed(1)+'% · densidad ng hangin '+(ENV.rho>=1?'+':'')+((ENV.rho-1)*100).toFixed(1)+'% (drag). '+(wp[1]?(wp[1]>0?'Hangin sa harap: mas malakas ang drag sa mataas na bilis.':'Hangin sa likod: tinutulungan ka sa mataas na bilis.'):'Ang stock comparison ay tumatakbo sa parehong kondisyon.');})();
+ $('exhInfo').textContent=cfg.exh==='stock'?'Stock muffler. Baseline torque curve.':'Assumed estimate, not dyno data: '+(cfg.exh==='slip'?'about +2.5% torque around 7,000 rpm and +3.5% at 8,500 rpm, slightly less below 5,500 rpm.':'about +4.5% torque around 7,000 rpm and +7% at 8,500 rpm, but about 3% less below 5,000 rpm.');
+ cfg.obr=clamp(+$('obr').value||0,0,150);cfg.box=clamp(+$('box').value||0,0,30);
+ run();
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+['fA','fB','cs','ks','csC','ksC','pul','gear','gC','pA','pL','pH','rider','obr','box','road','roadC','roadF','exh','env','wnd'].forEach(function(i){$(i).addEventListener('input',read);$(i).addEventListener('change',read);});
+$('calGo').onclick=function(){var t=+$('calT').value||0,v=+$('calV').value||0;try{localStorage.setItem('sprint_tune_cal_'+B.id,JSON.stringify({t:t||'',v:v||''}));}catch(e){}
+ var m=calApply(t,v);$('calInfo').textContent=(t||v)?m:'Balik sa default na model.';resetRace();read();};
+$('reset').onclick=function(){sel='all'+STOCKG;$('cs').value=800;$('ks').value=800;$('pul').value='stock';$('gear').value='stock';$('rider').value=70;$('obr').value=0;$('box').value=0;$('road').value='0';$('exh').value='stock';$('env').value='std';$('wnd').value='0';read();};
+
+var cur,stk=sim(STOCK),pt=0,playing=false,spd=1,last=0,aD=0,aN=0,bOff=0;
+var raceRun=0,doneRun=-1,raceOn=true,raceD=201,cdE=-1,goE=-1,mFin=false,mTP=Infinity,mEnd=0,rTS=Infinity,rTR=Infinity,rTP=Infinity,rivalK=1.015;
+var stkLong=[],rivalX=[0],roadAng=0,topSv=121,manual=false,held=false,ms,mh=[],LOWR=3500,HIGHR=8500,RPMMAX=10500;
+function msReset(){ms={t:0,v:0,x:0,e:1700,th:0,rpm:1700,r:SP.low,p:0,lock:false,lk:false,open:true,ps:0};mh=[];mFin=false;mTP=Infinity;}
+msReset();
+function winT0(){return manual?Math.max(0,ms.t-SP.T):0;}
+function mstep(dt){
+ var d=cur.d,M=SP.kg+cfg.rider+cfg.obr+cfg.box,circ=2*Math.PI*SP.rw,thEng=(d.eng-1700)/8600,KCm=kcOf();
+ var n=Math.max(1,Math.ceil(dt/0.02)),h=dt/n;
+ for(var q=0;q<n;q++){
+  var rate=held?2.4:4.5;ms.th=ms.th+clamp(((held?1:0)-ms.th),-rate*h,rate*h);
+  var th=ms.th,v=ms.v,k=(v/circ*60)*fin(cfg),lo=d.hi,hi=d.lo;
+  for(var j=0;j<30;j++){var mid=(lo+hi)/2;if(fr(k*mid,d).r-mid>0)lo=mid;else hi=mid;}
+  var rr=(lo+hi)/2,rk=k*rr,F=0,e,r,p,lock=false,open=false,lkOn=ms.lk?rk>=d.eng:(rk>=d.eng&&rk>=ms.e-25);
+  if(lkOn){
+   e=rk;r=rr;p=fr(e,d).p;lock=true;
+   var T=th*tqx(e,cfg.exh)-(1-th)*(1.0+2.5*e/8000);
+   F=T*r*fin(cfg)*d.eff/SP.rw;
+  }else if(th>=thEng){
+   var tgm=slipEq(d,th,cfg.exh,KCm);ms.e+=clamp(tgm-ms.e,-9000*h,9000*h);e=ms.e;var f=fr(e,d);r=f.r;p=f.p;
+   if(e>d.eng+5)F=Math.min(th*tqx(e,cfg.exh),KCm*(e*e-d.eng*d.eng))*r*fin(cfg)*d.eff/SP.rw;
+  }else{
+   var tg=1700+8600*th;ms.e+=clamp(tg-ms.e,-4500*h,9000*h);e=ms.e;var f2=fr(e,d);r=f2.r;p=f2.p;open=true;
+  }
+  ms.e=e;
+  var vr=v+ENV.wind,Fd=0.5*1.2*ENV.rho*SP.cda*vr*Math.abs(vr)+0.015*M*9.81+M*9.81*Math.sin(Math.atan(ms.x<(cfg.flat||0)?0:(cfg.grade||0))),a=(F-Fd)/(M*1.06);
+  ms.v=Math.max(0,v+a*h);if(CIRC>=0&&lock)ms.v=Math.min(ms.v,trkCap(ms.x));ms.x+=v*h;ms.t+=h;
+  ms.rpm=e;ms.r=r;ms.p=p;ms.lock=lock;ms.lk=lock;ms.open=open;ms.ps=Math.max(0,th*tqx(e,cfg.exh))*e*2*Math.PI/60/735.5;
+  mh.push({t:ms.t,v:ms.v,rpm:e});
+ }
+ if(mh.length>(SP.T+3)/0.02+400)mh.splice(0,400);
+ return ms;
+}
+
+function f1(v,d){return v==null?'–':v.toFixed(d);}
+function delta(a,b,lowerBetter,unit,d){if(a==null||b==null)return'';var x=a-b;if(Math.abs(x)<0.005)return'';var good=lowerBetter?x<0:x>0;return' <span class="delta '+(good?'up':'dn')+'">'+(x>0?'+':'')+x.toFixed(d)+unit+'</span>';}
+function run(){
+ raceExtend();
+ stk=sim({a:STOCKG,b:STOCKG,cs:800,ks:800,rider:cfg.rider,obr:cfg.obr,box:cfg.box,grade:cfg.grade,flat:cfg.flat});
+ cur=sim(cfg);var r=cur.r,s=stk.r,d=cur.d;
+ var topC=topOf(cfg),tfl=cfg.flat>0?simLong({a:STOCKG,b:STOCKG,cs:800,ks:800,rider:cfg.rider,obr:cfg.obr,box:cfg.box,grade:0,flat:0}).r.top:null,slg=simLong({a:STOCKG,b:STOCKG,cs:800,ks:800,rider:cfg.rider,obr:cfg.obr,box:cfg.box,grade:cfg.grade,flat:cfg.flat}),topS=slg.r.top;stkLong=slg.o;topSv=topS;
+ (function(){if(raceOn){var K=rivalK,L=stkLong.length-1;rivalX=[];for(var i=0;i<=10000;i++){var u=Math.min(L,i*K),j=Math.floor(u),f=u-j,a0=stkLong[j].x,a1=stkLong[Math.min(L,j+1)].x;rivalX.push(a0+(a1-a0)*f);}return;}var capF=0.93*(tfl||topS)/3.6,capU=0.93*topS/3.6,v=0,x=0;rivalX=[];for(var i=0;i<=10000;i++){rivalX.push(x);v+=((x<(cfg.flat||0)?capF:capU)-v)/6.5*SP.dt;x+=v*SP.dt;}})();
+ var HP=0.98632,pk=function(o){var m=0,rp=0;o.forEach(function(x){if(x.ps>m){m=x.ps;rp=x.rpm;}});return{hp:m*HP,rpm:rp};},pkC=pk(cur.o),pkS=pk(stk.o),wC=cur.o[cur.o.length-1].ps*HP*d.eff,wS=stk.o[stk.o.length-1].ps*HP*0.82;
+ var base={a:cfg.a,b:cfg.b,cs:cfg.cs,ks:cfg.ks,rider:cfg.rider,obr:cfg.obr,box:cfg.box,grade:cfg.grade,flat:cfg.flat,exh:cfg.exh,pA:cfg.pA,pL:cfg.pL,pH:cfg.pH,fdr:cfg.fdr};
+ function pr(k){var q=simLong(Object.assign({},base,{pul:k})),r=q.r;r.v10=q.o[Math.min(q.o.length-1,Math.round(10/SP.dt))].v*3.6;return r;}
+ var AFTK=['uma','jvt','tsmp','sun','rs8','hirc','grac'];
+ var pg=[{n:'Stock pulley',k:'stock',ks:['stock']},{n:'13.5° ramp',k:'r135',ks:['r135']},{n:'Aftermarket racing*',k:'uma',ks:AFTK}];
+ if(cfg.pul==='custom')pg.push({n:'Custom ('+cfg.pA.toFixed(1)+'°)',k:'custom',ks:['custom']});
+ pg.forEach(function(g){g.r=pr(g.k);});
+ var pb=pg[0].r,pcur=pg.filter(function(g){return g.ks.indexOf(cfg.pul)>-1;})[0]||pg[0];
+ function adv(x,u,dd){return Math.abs(x)<0.05?'–':'<span class="delta '+(x>0?'up':'dn')+'">'+(x>0?'+':'')+x.toFixed(dd)+u+'</span>';}
+ $('ptab').innerHTML='<tr><th>Set</th><th>Top</th><th>At 10 s</th><th>Advantage</th><th>0–60</th></tr>'+pg.map(function(g){return '<tr'+(g===pcur?' class="sel"':'')+'><td>'+g.n+'</td><td>'+Math.round(g.r.top)+'</td><td>'+Math.round(g.r.v10)+' km/h</td><td>'+adv(g.r.v10-pb.v10,' km/h',1)+'</td><td>'+f1(g.r.t60,2)+' s</td></tr>';}).join('');
+ $('ptabNote').textContent='Uses your current flyballs, springs, weights and road, and changes only the pulley set. Advantage is the speed gain after 10 s of full throttle. Top speed here is limited by engine power, so a pulley mostly changes how fast the bike gets there. *UMA, JVT, TSMP, SUN, RS8, Hirc and GRACING share one generic estimate (brand specs are not built in), so they show the same numbers. Pick Custom to enter measured values.';
+ function er(k){var q=simLong(Object.assign({},base,{exh:k,pul:cfg.pul})),r=q.r,pk=0;q.o.forEach(function(o){if(o.ps>pk)pk=o.ps;});r.v10=q.o[Math.min(q.o.length-1,Math.round(10/SP.dt))].v*3.6;r.hp=pk*0.98632;return r;}
+ var eg=['stock','slip','full'].map(function(k){return{k:k,r:er(k)};}),eb=eg[0].r,ecur=eg.filter(function(g){return g.k===cfg.exh;})[0];
+ $('etab').innerHTML='<tr><th>Exhaust</th><th>Top</th><th>At 10 s</th><th>Advantage</th><th>Peak hp</th></tr>'+eg.map(function(g){return '<tr'+(g===ecur?' class="sel"':'')+'><td>'+(g.k==='stock'?'Stock muffler':g.k==='slip'?'Slip-on muffler':'Full exhaust')+'</td><td>'+Math.round(g.r.top)+'</td><td>'+Math.round(g.r.v10)+' km/h</td><td>'+adv(g.r.v10-eb.v10,' km/h',1)+'</td><td>'+g.r.hp.toFixed(1)+'</td></tr>';}).join('');
+ function gr2(k,x){var q=simLong(Object.assign({},base,{pul:cfg.pul,fdr:x/GEARS.stock.r}));return q.r;}
+ var gg=GKEYS.map(function(k){return{k:k,n:GEARS[k].n,r:gr2(k,GEARS[k].r)};});
+ if(cfg.gear==='custom'){var cr=cfg.fdr*GEARS.stock.r;gg.push({k:'custom',n:'Custom · '+cr.toFixed(2),r:gr2('custom',cr)});}
+ var gb=gg[0].r;
+ $('gtab').innerHTML='<tr><th>Gear set</th><th>Top</th><th>0–201 m</th><th>0–1 km</th></tr>'+gg.map(function(g){return '<tr'+(g.k===cfg.gear?' class="sel"':'')+'><td>'+g.n+'</td><td>'+Math.round(g.r.top)+' km/h</td><td>'+f1(g.r.d201,2)+' s'+delta(g.r.d201,gb.d201,true,'',2)+'</td><td>'+f1(g.r.d1000,2)+' s'+delta(g.r.d1000,gb.d1000,true,'',2)+'</td></tr>';}).join('');
+ $('gtabNote').textContent='Uses your current flyballs, springs, pulley, weights and road, and changes only the rear gear set. Green means faster than stock gearing, red means slower. Top speed is limited by engine power, so with a stock engine the gain from shorter gearing shows up in launch and in the 402 m and 1 km runs.';
+ var lc=simLong(cfg).r,lkO=cur.o.filter(function(o){return o.lock;})[0],lkS=lkO?lkO.v*3.6:0;
+ var q=[[s.t60,r.t60],[s.d201,r.d201],[s.t100,r.t100]].filter(function(p){return p[0]&&p[1];}).map(function(p){return p[0]/p[1];});
+ q.push(topC/topS);var idx=100*q.reduce(function(a,b){return a+b;},0)/q.length;
+ var rows=[
+  ['Road',CIRC>=0?'Circuit Racing road'+(CIRC>0?' · banked '+CIRC+'°':' · flat curves'):cfg.flat>0?'Straight '+Math.round(cfg.flat)+' m → uphill '+(cfg.grade*100).toFixed(1)+'%':cfg.grade>0?'Uphill '+(cfg.grade*100).toFixed(1)+'%':'Straight (flat)'],
+  ['Pulley set',d.pn+' · '+d.ang.toFixed(1)+'° ramp'],
+  ['Rear gear set',(cfg.gear==='custom'?'Custom · '+(cfg.fdr*GEARS.stock.r).toFixed(2):(GEARS[cfg.gear]||GEARS.stock).n)+' · overall '+(SP.fin*cfg.fdr).toFixed(2)+' : 1'],
+  ['CVT ratio range',d.lo.toFixed(2)+' to '+d.hi.toFixed(2)],
+  ['Average flyball weight',d.m.toFixed(2)+' g'+(Math.abs(d.m-STOCKG)>0.005?' <span class="delta">'+(d.m>STOCKG?'+':'')+(d.m-STOCKG).toFixed(2)+' g vs stock</span>':'')],
+  ['Total ride mass',(SP.kg+cfg.rider+cfg.obr+cfg.box).toFixed(1)+' kg (bike '+SP.kg+' kg)'],
+  ['Weather / air',(ENVP[cfg.env]||ENVP.std)[0]+' · power '+(ENV.pw>=1?'+':'')+((ENV.pw-1)*100).toFixed(1)+'%'+(ENV.wind?' · '+(WINDP[cfg.wnd]||WINDP['0'])[0]:'')],
+  ['Clutch engages at',Math.round(d.eng).toLocaleString()+' rpm'],
+  ['Launch rpm (clutch slips)',Math.round(slipEq(d,1,cfg.exh,kcOf())).toLocaleString()+' rpm'+(lkS?' · locks at '+Math.round(lkS)+' km/h':'')],
+  ['Shift starts at',Math.round(d.S).toLocaleString()+' rpm'],
+  ['Full overdrive reached at',Math.round(d.S+d.W).toLocaleString()+' rpm'],
+  ['Peak crank power',pkC.hp.toFixed(1)+' hp @ '+Math.round(pkC.rpm).toLocaleString()+' rpm'+delta(pkC.hp,pkS.hp,false,' hp',1)],
+  ['Wheel power at end of run',wC.toFixed(1)+' hp'+delta(wC,wS,false,' hp',1)],
+  ['0–60 km/h',f1(r.t60,2)+' s'+delta(r.t60,s.t60,true,' s',2)],
+  ['0–100 m',f1(r.d100,2)+' s'+delta(r.d100,s.d100,true,' s',2)],
+  ['0–201 m',f1(r.d201,2)+' s'+(r.v201?' @ '+Math.round(r.v201)+' km/h':'')+delta(r.d201,s.d201,true,' s',2)],
+  ['0–1 km',f1(lc.d1000,2)+' s'+(lc.v1000?' @ '+Math.round(lc.v1000)+' km/h':'')+delta(lc.d1000,slg.r.d1000,true,' s',2)],
+  ['0–100 km/h',f1(r.t100,2)+' s'+delta(r.t100,s.t100,true,' s',2)],
+  ['Top speed (max)',Math.round(topC)+' km/h'+delta(topC,topS,false,'',0)],
+  ['Pulley speed advantage',adv(pcur.r.v10-pb.v10,' km/h at 10 s',1)==='–'&&adv(pcur.r.top-pb.top,' km/h top',1)==='–'?'None vs stock pulley':adv(pcur.r.v10-pb.v10,' km/h at 10 s',1)+' · '+adv(pcur.r.top-pb.top,' km/h top',1)],
+  ['Exhaust',EXN[cfg.exh]],
+  ['Exhaust speed advantage',adv(ecur.r.v10-eb.v10,' km/h at 10 s',1)==='–'&&adv(ecur.r.top-eb.top,' km/h top',1)==='–'?'None vs stock muffler':adv(ecur.r.v10-eb.v10,' km/h at 10 s',1)+' · '+adv(ecur.r.top-eb.top,' km/h top',1)],
+  ['Speed after '+SP.T+' s',Math.round(r.top)+' km/h'+delta(r.top,s.top,false,'',0)],
+  ['Engine rpm at that speed',Math.round(r.topRpm).toLocaleString()+' rpm'],
+  ['Overall performance (stock = 100)',idx.toFixed(1)]];
+ $('res').innerHTML=rows.map(function(x){return'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>';}).join('');
+ var t=[],pkT=SP.rT.toLocaleString();
+ if(d.S<SP.S0)t.push('Shift starts below stock, ahead of peak torque ('+pkT+' rpm), so the engine can bog and lose pull. Try heavier springs or lighter flyballs.');
+ else if(d.S<=SP.rT+500)t.push('Shift starts close to peak torque ('+pkT+' rpm), which is where this engine pulls hardest.');
+ else t.push('Shift starts above peak torque, so launch feels strong but the belt stays low longer. Watch for early rev limiting.');
+ if(d.S+d.W>SP.rP+600)t.push('The CVT can’t reach full overdrive by peak power ('+SP.rP.toLocaleString()+' rpm), so top speed drops.');
+ else if(d.S+d.W<SP.rP-400)t.push('The CVT reaches full overdrive before peak power, so top rpm falls and the engine may lug on hills.');
+ if(cfg.grade>0){if(r.topRpm<SP.S0)t.push('On this climb the engine is lugging below peak torque. Lighter flyballs or a stiffer center spring raise the rpm.');else if(r.topRpm>SP.rP+600)t.push('On this climb the engine runs past the power peak. Heavier flyballs let the CVT shift earlier.');}
+ if(Math.abs(cfg.a-cfg.b)>1.5)t.push('A gap this large between Flyball A and B can make the pulley vibrate. Keep the difference to about 1 g.');
+ $('tip').textContent=t.join(' ');
+ calcRace();draw();frame(pt);
+}
+
+/* ---------- drawing ---------- */
+var NS='http://www.w3.org/2000/svg';
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+var dG=$('driveG'),nG=$('drivenG'),rollers=[],arcs=[];
+for(var i=0;i<6;i++){var g=el('g',{},dG);var rc=el('rect',{rx:6,ry:6,fill:'var(--arm)',stroke:'var(--line)'},g);var dt=el('circle',{r:3.4,fill:'var(--grn)'},g);rollers.push({g:g,rc:rc,dt:dt});}
+for(var j=0;j<3;j++){arcs.push(el('path',{fill:'none',stroke:'var(--arm)','stroke-width':13,'stroke-linecap':'round'},nG));}
+var spr=el('circle',{cx:490,cy:170,r:20,fill:'none',stroke:'var(--acc)','stroke-width':6,'stroke-dasharray':'3 3'},nG);
+var PX=150,NX=490,CY=170,C=100;
+function frame(t){
+ if(!cur)return;
+ if(manual){render(ms,ms.t);return;}
+ var o=cur.o,i=Math.min(o.length-1,Math.round(t/SP.dt)),s=o[i];
+ render(s,t);
+}
+function wheelMk(id,cx){var l='<line x1="-9" y1="0" x2="9" y2="0"/><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-6.4" y1="-6.4" x2="6.4" y2="6.4"/><line x1="-6.4" y1="6.4" x2="6.4" y2="-6.4"/>';return '<g transform="translate('+cx+' 0)"><circle r="15" fill="#1b2026"/><circle r="9.5" fill="#dfe7f5"/><g id="'+id+'" stroke="#8fa3c7" stroke-width="1.8">'+l+'</g><circle r="3" fill="#14213d"/></g>';}
+function lexiMk(p,c,wind){
+ return (wind?'<g id="'+p+'Wind" opacity="0" stroke="#8fa3c7" stroke-width="2.5" stroke-linecap="round"><line x1="-34" y1="-48" x2="-80" y2="-48"/><line x1="-38" y1="-32" x2="-92" y2="-32"/><line x1="-30" y1="-16" x2="-68" y2="-16"/></g>':'')+
+ '<ellipse cx="32" cy="15" rx="50" ry="3" fill="#000" opacity=".25"/>'+wheelMk(p+'Rs',0)+wheelMk(p+'Fs',64)+
+ '<line x1="58" y1="-34" x2="64" y2="-2" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>'+
+ '<path d="M54 -15 Q64 -26 75 -15 L73 -12 Q64 -21 56 -12 Z" fill="'+c.body+'"/>'+
+ '<rect x="-6" y="-5" width="32" height="7" rx="3.5" fill="#aab6c8"/><rect x="8" y="-10" width="20" height="10" rx="3" fill="#2a3446"/>'+
+ '<path d="M-22 -3 L-29 -31 L-6 -30 L22 -25 L31 -11 L31 -3 Z" fill="'+c.body+'"/><rect x="-29" y="-29" width="4" height="7" rx="1.5" fill="#ff2a3d"/>'+
+ '<path d="M-20 -14 L24 -17" stroke="'+c.acc+'" stroke-width="3" stroke-linecap="round" fill="none"/>'+
+ '<rect x="30" y="-9" width="22" height="6" rx="2" fill="'+c.dark+'"/>'+
+ '<path d="M46 -6 L49 -26 L55 -41 L62 -43 L63 -34 L58 -6 Z" fill="'+c.body+'"/>'+
+ '<path d="M55 -42 L59 -55 L68 -51 L63 -43 Z" fill="#cfe3ff" opacity=".75"/>'+
+ '<path d="M61 -41 L72 -38 L69 -32 L61 -34 Z" fill="#fff6c8"/><path d="M63 -37 L70 -36" stroke="#f2a900" stroke-width="1.5"/>'+
+ '<path d="M-14 -33 L12 -33 Q19 -33 21 -28 L-14 -28 Z" fill="#14213d"/><path d="M-26 -35 L-15 -35 L-15 -30 L-27 -30 Z" fill="#14213d"/>'+
+ '<line x1="50" y1="-44" x2="58" y2="-46" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>'+
+ '<g stroke="#14213d" stroke-width="6" stroke-linecap="round" fill="none"><path d="M0 -36 L12 -55"/><path d="M12 -53 L52 -46"/><path d="M2 -33 L26 -24 L33 -7"/></g>'+
+ '<circle cx="16" cy="-63" r="7.5" fill="'+c.helm+'"/><path d="M18 -65 h8 v4 h-8 z" fill="#dfe7f5"/>';
+}
+function motoMk(p,c){
+ return '<ellipse cx="34" cy="15" rx="52" ry="3" fill="#000" opacity=".25"/>'+wheelMk(p+'Rs',0)+wheelMk(p+'Fs',68)+
+ '<line x1="0" y1="0" x2="30" y2="-9" stroke="#2a3446" stroke-width="4" stroke-linecap="round"/>'+
+ '<line x1="62" y1="-34" x2="68" y2="-2" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>'+
+ '<path d="M22 -6 L-16 -14" stroke="#aab6c8" stroke-width="5" stroke-linecap="round" fill="none"/>'+
+ '<rect x="22" y="-24" width="26" height="20" rx="4" fill="#2a3446"/>'+
+ '<path d="M-24 -32 L-8 -35 L24 -30 L24 -25 L-18 -22 Z" fill="'+c.body+'"/><path d="M-8 -34 L24 -31 L24 -27 L-8 -29 Z" fill="#14213d"/>'+
+ '<path d="M22 -34 Q40 -44 56 -34 L52 -26 L24 -26 Z" fill="'+c.body+'"/>'+
+ '<path d="M50 -30 L64 -42 L74 -34 L70 -14 L56 -16 Z" fill="'+c.body+'"/><path d="M60 -38 L70 -36 L68 -32 L60 -33 Z" fill="#fff6c8"/>'+
+ '<path d="M60 -42 L66 -52 L72 -46 L66 -41 Z" fill="#cfe3ff" opacity=".75"/>'+
+ '<g stroke="#2a3446" stroke-width="6" stroke-linecap="round" fill="none"><path d="M-2 -34 L28 -50"/><path d="M28 -48 L60 -40"/><path d="M0 -32 L24 -22 L30 -6"/></g>'+
+ '<circle cx="34" cy="-57" r="7.5" fill="'+c.helm+'"/><path d="M37 -59 h7 v4 h-7 z" fill="#dfe7f5"/>';
+}
+$('bkP').innerHTML=lexiMk('p',{body:'#0033a0',acc:'#e4002b',dark:'#0a46c4',helm:'#e4002b'},true);
+$('bkS').innerHTML=lexiMk('s',{body:'#9aa6b8',acc:'#d3dae4',dark:'#7d8aa0',helm:'#5a6785'},false);
+$('bkR').innerHTML=motoMk('r',{body:'#f2a900',helm:'#14213d'});
+function kphTag(id,pre,col,name){$(id).insertAdjacentHTML('beforeend','<g id="'+pre+'Kph"><rect x="-156" y="-16" width="126" height="20" rx="10" fill="#fff" fill-opacity=".97" stroke="'+col+'" stroke-width="1.6"/><circle cx="-146" cy="-6" r="3.6" fill="'+col+'"/><text x="-139" y="-2.2" style="font-size:10.5px;font-weight:700" fill="#4a5a80">'+name+'</text><text id="'+pre+'KphT" x="-68" y="-0.5" text-anchor="end" style="font-size:16px;font-weight:800;font-variant-numeric:tabular-nums" fill="#0a1a3a">0</text><text x="-64" y="-2.2" style="font-size:10.5px;font-weight:700" fill="#4a5a80">km/h</text></g>');}
+kphTag('bkP','p','#0033a0','You');kphTag('bkS','s','#7d8aa0','Stock');kphTag('bkR','r','#e09a00','Rival');
+/* ---------- cheering crowd at the start line ---------- */
+(function(){
+ var shirt=['#0033a0','#e4002b','#f2a900','#1e9e57','#14213d','#7a4bd0','#ff7a1a','#2f6fd0','#d6336c','#0aa5a5'],
+  skin=['#f1c9a5','#e0ac82','#c68a5e','#8d5a3b','#f6d7bd'],hair=['#14213d','#3b2a1f','#1b1b1b','#6b3f1d'],H='',n=10;
+ for(var i=0;i<n;i++){
+  var x=72+i*21+(i%3)*3,sc=(.92+(i%4)*.06).toFixed(2),c=shirt[i%shirt.length],sk=skin[(i*3)%skin.length],hr=hair[i%hair.length],
+   sty='--d:'+(.52+(i%5)*.07).toFixed(2)+'s;--dl:-'+(i*.13).toFixed(2)+'s',kind=i%3,fc=i%2?'#e4002b':'#0033a0';
+  function arm(side,extra){return '<g transform="translate('+(side?5:-5)+' -19)"><g class="cw-a'+(side?' r':'')+'" style="'+sty+'">'+extra+
+   '<line x1="0" y1="0" x2="0" y2="11" stroke="'+c+'" stroke-width="3.6" stroke-linecap="round"/><circle cy="12" r="2.4" fill="'+sk+'"/></g></g>';}
+  var ex=kind===0?'<circle cy="15.5" r="4.2" fill="'+fc+'" stroke="#fff" stroke-width="1" stroke-dasharray="1.6 1.4"/>':
+   kind===1?'<line y1="12" y2="31" stroke="#8fa3c7" stroke-width="1.5"/><path d="M0 31 L11 27 L0 23 Z" fill="'+fc+'"/>':'';
+  H+='<g transform="translate('+x+' 0) scale('+sc+')"><g class="cw-p" style="'+sty+'">'+
+   arm(0,'')+arm(1,ex)+
+   '<rect x="-5" y="-22" width="10" height="20" rx="4" fill="'+c+'"/><circle cy="-28" r="5" fill="'+sk+'"/>'+
+   '<path d="M-5.2 -29 A5.2 5.2 0 0 1 5.2 -29 Z" fill="'+hr+'"/><circle cx="-1.8" cy="-28" r=".75" fill="#14213d"/><circle cx="1.8" cy="-28" r=".75" fill="#14213d"/>'+
+   '<ellipse cy="-25.6" rx="1.7" ry="1.3" fill="#7a1f2b"/></g></g>';
+ }
+ H+='<rect x="56" y="-9" width="'+(n*21+22)+'" height="9" fill="#eef3fc" stroke="#8fa3c7"/><rect x="56" y="-9" width="'+(n*21+22)+'" height="2.6" fill="#0033a0"/>'+
+  '<text x="'+(56+(n*21+22)/2)+'" y="-1.6" text-anchor="middle" style="font-size:6.5px;font-weight:800;letter-spacing:.6px" fill="#e4002b">GO SPRINT! GO SPRINT! GO SPRINT!</text>';
+ $('crowdG').innerHTML=H;
+})();
+/* ---------- drag race ---------- */
+var getX=function(q){return q.x;},getN=function(q){return q;};
+function crossT(a,get){for(var i=1;i<a.length;i++){var x1=get(a[i]);if(x1>=raceD){var x0=get(a[i-1]);return(i-1+(raceD-x0)/Math.max(1e-9,x1-x0))*SP.dt;}}return Infinity;}
+function raceExtend(){
+ if(!raceOn)return;
+ var q=simLong(cfg),need=crossT(q.o,getX);
+ if(isFinite(need)&&need+2>SP.T){SP.T=Math.min(120,Math.ceil(need+2));var di=$('dur');if(di&&document.activeElement!==di)di.value=SP.T;}
+}
+function calcRace(){rTS=crossT(stkLong,getX);rTR=crossT(rivalX,getN);rTP=cur?crossT(cur.o,getX):Infinity;}
+function endT(){return(raceOn&&!manual&&isFinite(rTP))?Math.min(SP.T,rTP+1.5):SP.T;}
+function setBtn(k){document.body.classList.toggle('racing',k==='Pause');var m={'Play':'Start race','Replay':'Race again','Start ride':'Start race'};$('play').textContent=(raceOn&&m[k])?m[k]:k;}
+function fT(v){return isFinite(v)?v.toFixed(2)+' s':'–';}
+function raceState(t){
+ if(!raceOn)return null;
+ var tp=manual?(mFin?mTP:Infinity):rTP,first=Math.min(rTS,rTR),
+ done=manual?mFin:(isFinite(tp)&&t>=tp-1e-6),
+ timeUp=!manual&&!isFinite(tp)&&isFinite(first)&&t>0&&t>=endT()-0.05;
+ if(!done&&!timeUp)return null;
+ var e=0.004,res=tp<first-e?'win':(Math.abs(tp-first)<=e?'tie':'lose');
+ return{res:res,tp:tp};
+}
+function lamp(id,on,c1,c0){$(id).setAttribute('fill',on?c1:c0);$(id+'g').setAttribute('opacity',on?'.45':'0');}
+function raceFx(x,t){
+ var on=raceOn;$('raceG').style.display=on?'':'none';$('rcHud').style.display=on?'':'none';
+ if(!on){$('cdG').style.display='none';$('rbn').style.display='none';return;}
+ var sx=250+(11-x)*6,fx=250+(raceD+11-x)*6,a=$('stG'),b=$('fnG');
+ a.style.display=(sx>-70&&sx<720)?'':'none';b.style.display=(fx>-70&&fx<720)?'':'none';
+ var cw=$('crowdG');cw.style.display=(sx>-300&&sx<700)?'':'none';cw.setAttribute('transform','translate('+sx.toFixed(1)+' 410)');
+ a.setAttribute('transform','translate('+sx.toFixed(1)+' 0)');b.setAttribute('transform','translate('+fx.toFixed(1)+' 0)');
+ var cdOn=cdE>=0,goOn=!cdOn&&(t>0.001||goE>=0),nr=cdOn?Math.min(3,Math.floor(cdE)+1):0;
+ cw.classList.toggle('hype',cdOn||goOn);
+ for(var i=1;i<=3;i++)lamp('lr'+i,i<=nr,'#ff2a3d','#4a1f26');
+ lamp('lg',goOn,'#22e07a','#173a28');
+ var cd=$('cdG'),cn=$('cdNum'),txt='',col='';
+ if(cdOn){txt=String(3-Math.floor(cdE));col='#e4002b';}else if(goE>=0&&goE<1){txt='GO!';col='#1e9e57';}
+ if(txt){cd.style.display='';if(cn.textContent!==txt){cn.textContent=txt;cn.setAttribute('fill',col);cd.classList.remove('pop');cd.getBoundingClientRect();cd.classList.add('pop');}}
+ else{cd.style.display='none';cn.textContent='';}
+ var tp=manual?(mFin?mTP:Infinity):rTP,fin=isFinite(tp)&&(manual?mFin:t>=tp-1e-6);
+ $('rcTime').textContent='⏱ '+(fin?tp:t).toFixed(2)+' s';
+ $('rcLeft').textContent=fin?'🏁 Finished!':'🏁 '+Math.ceil(Math.max(0,raceD-x))+' m to go';
+ var rs=raceState(t),bn=$('rbn');
+ if(rs){
+  var was=bn.style.display!=='none',R={win:['#1e9e57','🏆 YOU WIN!'],lose:['#e4002b','💥 YOU LOSE!'],tie:['#e09a00',"🤝 IT'S A TIE!"]}[rs.res];
+  bn.style.display='';$('rbBg').setAttribute('fill',R[0]);$('rbT').textContent=R[1];
+  $('rbS').textContent='You '+fT(rs.tp)+'  ·  Stock '+fT(rTS)+'  ·  '+rivName+' '+fT(rTR);
+  if(!was){bn.classList.remove('pop');bn.getBoundingClientRect();bn.classList.add('pop');if(window.__raceDone&&doneRun!==raceRun){doneRun=raceRun;try{window.__raceDone(rs);}catch(e){}}}
+ }else bn.style.display='none';
+}
+function roadFrame(s){
+ var t=s.t||0,x=s.x||0,gx=x<(cfg.flat||0)?0:(cfg.grade||0),sp=Math.min(1,s.v/25);roadAng+=(Math.atan(gx)*180/Math.PI-roadAng)*0.2;var ang=roadAng;
+ _tx('roadTxt',CIRC>=0?'🏁 Circuit Racing'+(CIRC>0?' · banked '+CIRC+'°':' · flat curves'):gx>0?'▲ Uphill '+(gx*100).toFixed(1)+'%':'Straight');
+ $('roadRot').setAttribute('transform','rotate('+(-ang).toFixed(2)+' 290 448)');
+ var o=((x*14)%40).toFixed(2);$('roadDash').setAttribute('stroke-dashoffset',o);$('roadDash2').setAttribute('stroke-dashoffset',o);
+ $('roadPost').setAttribute('stroke-dashoffset',((x*14)%140).toFixed(2));
+ $('hillP').setAttribute('patternTransform','translate('+(-(x*3)%200).toFixed(2)+' 370)');
+ var st=stkLong[Math.min(stkLong.length-1,Math.round(t/SP.dt))],xs=st?st.x:0;
+ var xr=rivalX[Math.min(rivalX.length-1,Math.round(t/SP.dt))];
+ function place(id,pre,xo,cy,sc,ph,bobAmp){
+  var bx=250+clamp((xo-x)*6,-900,900),bob=Math.sin(t*38+ph)*bobAmp;
+  $(id).setAttribute('transform','translate('+bx.toFixed(1)+' '+(cy+bob).toFixed(2)+')'+(sc<1?' scale('+sc+')':''));
+  var w='rotate('+((xo*40)%360).toFixed(1)+')';$(pre+'Rs').setAttribute('transform',w);$(pre+'Fs').setAttribute('transform',w);
+ }
+ var mv=Math.min(1,s.v/8);
+ if(CIRC>=0)circDots(x,xs,xr);place('bkP','p',x,449,1,0,0.9*mv);place('bkS','s',xs,431,.95,1.3,0.9*Math.min(1,(st?st.v:0)/8));place('bkR','r',xr,413,.9,2.1,0.9*Math.min(1,(t*3)/8));
+ $('pWind').setAttribute('opacity',(sp*0.8).toFixed(2));
+ var ri=Math.min(rivalX.length-1,Math.round(t/SP.dt)),vr=ri>0?(rivalX[ri]-rivalX[ri-1])/SP.dt:0;
+ _tx('pKphT',Math.round(s.v*3.6)+'');
+ _tx('sKphT',Math.round((st?st.v:0)*3.6));
+ _tx('rKphT',Math.round(vr*3.6));
+ if(CIRC>=0)chaseFrame(x,xs,xr,s.v,st?st.v:0,vr,t);
+ function gap(g,n,e){var a=Math.abs(g)<0.05?'level with you':Math.abs(g).toFixed(1)+' m '+(g>0?'ahead':'behind');if(e._txv!==n+': '+a){e._txv=n+': '+a;e.textContent=e._txv;}e.setAttribute('fill',g>0.05?'var(--acc)':g<-0.05?'var(--grn)':'var(--ink)');}
+ gap(xs-x,'Stock '+B.n,$('hudS'));gap(xr-x,rivName,$('hudR'));
+ raceFx(x,t);
+}
+var _audN=0,_rollerSig='';
+function render(s,t){
+ roadFrame(s);
+ _tx('sRpm',Math.round(s.rpm).toLocaleString());
+ var hiR=s.rpm>=HIGHR,loR=s.rpm<LOWR;
+ $('sRpm').classList.toggle('hi',hiR);
+ var fw=180*clamp(s.rpm/RPMMAX,0,1),fl=$('rpmFill');
+ fl.setAttribute('width',fw.toFixed(1));fl.setAttribute('fill',hiR?'var(--acc)':loR?'#2f6fd0':'var(--grn)');
+ fl.setAttribute('class',hiR?'rpmblink':'');
+ _tx('rpmVal',Math.round(s.rpm).toLocaleString()+' rpm');$('rpmVal').setAttribute('fill',hiR?'var(--acc)':'var(--ink)');
+ var lw=$('rpmLow'),hw=$('rpmHigh');
+ lw.setAttribute('fill',loR?'#2f6fd0':'var(--mute)');lw.setAttribute('font-weight',loR?'700':'500');
+ hw.setAttribute('fill',hiR?'var(--acc)':'var(--mute)');hw.setAttribute('font-weight',hiR?'700':'500');hw.setAttribute('class',hiR?'rpmblink':'');
+ if(manual){
+  _tx('thPct',Math.round(s.th*100)+'%');$('thFill').style.width=(s.th*100)+'%';_tx('thDist',Math.round(s.x)+' m');
+  $('gripIcon').style.transform='rotate('+(s.th*55)+'deg)';
+ }
+ _tx('sSpd',Math.round(s.v*3.6));
+ _tx('sRat',s.r.toFixed(2));
+ $('sRatN').textContent=s.r>1.4?'low':s.r>1?'mid':'overdrive';
+ _tx('sPw',(s.ps*0.98632).toFixed(1));_tx('sPwN','hp at the crank ('+s.ps.toFixed(1)+' PS)');
+ var lph=0.25+(s.ps/1.3596)*0.34/0.74,kmh=s.v*3.6;_tx('sFu',kmh>=3?Math.min(99.9,kmh/lph).toFixed(1):'--');_tx('sFuN','km/L · '+lph.toFixed(2)+' L/h');
+ if(playing&&aud&&++_audN%2===0)aud.set(s.rpm,s.lock);
+ _tx('tt',t.toFixed(1)+' s');
+ if(!manual){var _sv=Math.round(t/SP.T*1000),_sc=$('scrub');if(_sc&&+_sc.value!==_sv)_sc.value=_sv;}
+ $('dot').className='dot'+(s.lock?'':' slip');_tx('clutchTxt',s.lock?'Clutch locked':(s.open?'Clutch open':'Clutch slipping'));
+ _tx('ratioTxt','ratio '+s.r.toFixed(2)+' : 1');
+ var rd=C/(1+s.r),rn=C*s.r/(1+s.r),d=NX-PX,ph=Math.asin((rn-rd)/d),sn=Math.sin(ph),cs=Math.cos(ph);
+ var R1=function(x){return Math.round(x*10)/10;};var ux1=R1(PX+rd*sn),uy1=R1(CY-rd*cs),ux2=R1(NX+rn*sn),uy2=R1(CY-rn*cs),lx2=ux2,ly2=R1(CY+rn*cs),lx1=ux1,ly1=R1(CY+rd*cs);
+ var bigN=ph>0?1:0,bigD=ph>0?0:1;
+ var path='M'+ux1+' '+uy1+' L'+ux2+' '+uy2+' A'+rn+' '+rn+' 0 '+bigN+' 1 '+lx2+' '+ly2+' L'+lx1+' '+ly1+' A'+rd+' '+rd+' 0 '+bigD+' 1 '+ux1+' '+uy1;
+ $('belt').setAttribute('d',path);$('beltD').setAttribute('d',path);$('beltD').setAttribute('stroke-dashoffset',-bOff);
+ var m=[cfg.a,cfg.b];
+ var _rsig=m[0]+','+m[1];
+ for(var k=0;k<6;k++){var rr=rollers[k],mass=m[k%2],rad=22+s.p*40,ang=aD+k*60;
+  rr.g.setAttribute('transform','translate('+PX+' '+CY+') rotate('+ang+') translate('+rad+' 0)');
+  if(_rsig!==_rollerSig){var L=12+mass*1.4,Wd=11;rr.rc.setAttribute('x',-L/2);rr.rc.setAttribute('y',-Wd/2);rr.rc.setAttribute('width',L);rr.rc.setAttribute('height',Wd);rr.dt.setAttribute('cx',0);rr.dt.setAttribute('cy',0);}}
+ _rollerSig=_rsig;
+ for(var a=0;a<3;a++){var st=aN+a*120+12,en=st+84,R=56+(1-s.p)*0;
+  var x1=NX+R*Math.cos(st*Math.PI/180),y1=CY+R*Math.sin(st*Math.PI/180),x2=NX+R*Math.cos(en*Math.PI/180),y2=CY+R*Math.sin(en*Math.PI/180);
+  arcs[a].setAttribute('d','M'+x1+' '+y1+' A'+R+' '+R+' 0 0 1 '+x2+' '+y2);}
+ spr.setAttribute('r',20+s.p*0+ (1-s.p)*0);spr.setAttribute('stroke-dashoffset',aN/10);
+ cursor(t);
+}
+var cvs=$('cv'),ctx=cvs.getContext('2d');
+var _colC=null,_colT=0;function col(n){var now=performance.now();if(!_colC||now-_colT>500){var cs=getComputedStyle(document.getElementById('cv'));_colC={'--line':cs.getPropertyValue('--line').trim(),'--mute':cs.getPropertyValue('--mute').trim(),'--acc':cs.getPropertyValue('--acc').trim(),'--blu':cs.getPropertyValue('--blu').trim(),'--ink':cs.getPropertyValue('--ink').trim()};_colT=now;}return _colC[n]||'';}
+var lastT=0;
+function draw(t){
+ var dpr=Math.min(window.devicePixelRatio||1,2),w=cvs.clientWidth,h=cvs.clientHeight;if(cvs._w!==w||cvs._h!==h||cvs._d!==dpr){cvs._w=w;cvs._h=h;cvs._d=dpr;cvs.width=Math.round(w*dpr);cvs.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);
+ var L=44,R=40,T=10,B=22,pw=w-L-R,ph=h-T-B,t0=winT0();ctx.clearRect(0,0,w,h);
+ ctx.font='11px sans-serif';var line=col('--line'),mute=col('--mute'),acc=col('--acc'),blu=col('--blu');
+ ctx.strokeStyle=line;ctx.fillStyle=mute;ctx.lineWidth=1;
+ var rmax=SP.rmax,vmax=SP.vmax;
+ var _ck=!manual?[w,h,dpr,SP.rmax,SP.vmax,SP.T,t0,line,mute,acc,blu,(cur&&cur.o&&cur.o.length)?cur.o.length+'_'+cur.o[0].rpm+'_'+cur.o[cur.o.length-1].v:'-',(stk&&stk.o&&stk.o.length)?stk.o.length+'_'+stk.o[0].rpm:'-'].join('|'):'';
+ if(_ck&&cvs._ck===_ck&&cvs._off){ctx.drawImage(cvs._off,0,0,w,h);cvs._g={L:L,pw:pw,T:T,ph:ph,w:w,h:h};return;}
+ for(var i=0;i<=4;i++){var y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(Math.round(rmax*(1-i/4)/1000)+'k',L-6,y+4);ctx.textAlign='left';ctx.fillText(Math.round(vmax*(1-i/4)),L+pw+6,y+4);}
+ ctx.textAlign='center';var gs=SP.T>60?20:SP.T>30?10:5;for(var s=Math.ceil(t0/gs)*gs;s<=t0+SP.T+1e-6;s+=gs)ctx.fillText(s+'s',L+pw*(s-t0)/SP.T,h-6);
+ ctx.fillStyle='rgba(31,157,85,.12)';ctx.fillRect(L,T+ph*(1-SP.rP/rmax),pw,ph*(1500/rmax));
+ function plot(o,k,mx,c,dash,wd){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=wd;ctx.setLineDash(dash);var st=false;for(var i=0;i<o.length;i+=2){if(o[i].t<t0)continue;var x=L+pw*(o[i].t-t0)/SP.T,y=T+ph*(1-(k==='rpm'?o[i].rpm:o[i].v*3.6)/mx);st?ctx.lineTo(x,y):ctx.moveTo(x,y);st=true;}ctx.stroke();ctx.setLineDash([]);}
+ if(manual){plot(mh,'rpm',rmax,acc,[],2);plot(mh,'v',vmax,blu,[],2);}
+ else{plot(stk.o,'rpm',rmax,acc,[4,4],1.2);plot(stk.o,'v',vmax,blu,[4,4],1.2);
+ plot(cur.o,'rpm',rmax,acc,[],2);plot(cur.o,'v',vmax,blu,[],2);}
+ ctx.strokeStyle=acc;ctx.setLineDash([2,3]);ctx.lineWidth=1;var yh=T+ph*(1-HIGHR/rmax);ctx.beginPath();ctx.moveTo(L,yh);ctx.lineTo(L+pw,yh);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=acc;ctx.textAlign='left';ctx.fillText('rpm',L+4,T+12);ctx.fillStyle=blu;ctx.textAlign='right';ctx.fillText('km/h',L+pw-4,T+12);
+ cvs._g={L:L,pw:pw,T:T,ph:ph,w:w,h:h};
+ if(_ck){try{var _off=cvs._off||(cvs._off=document.createElement('canvas'));if(_off.width!==cvs.width||_off.height!==cvs.height){_off.width=cvs.width;_off.height=cvs.height;}var _oc=_off.getContext('2d');_oc.setTransform(1,0,0,1,0,0);_oc.clearRect(0,0,_off.width,_off.height);_oc.drawImage(cvs,0,0);cvs._ck=_ck;}catch(e){}}
+}
+function cursor(t){/* playhead via CSS-free redraw */
+ draw();var g=cvs._g,x=g.L+g.pw*(manual?ms.t-winT0():t)/SP.T;ctx.strokeStyle=col('--ink');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,g.T);ctx.lineTo(x,g.T+g.ph);ctx.stroke();
+}
+/* ---------- playback ---------- */
+var _lastDraw=0,_tuneHidden=false,_visCv=false,_visBody=true,_hidSnd=false;
+try{new IntersectionObserver(function(es){es.forEach(function(en){if(en.target===cvs)_visCv=en.isIntersecting;else _visBody=en.isIntersecting;});_tuneHidden=!(_visCv||_visBody);},{threshold:0}).observe(cvs);}catch(e){}
+try{new IntersectionObserver(function(es){_visBody=es[0].isIntersecting;_tuneHidden=!(_visCv||_visBody);},{threshold:0}).observe(document.body);}catch(e){}
+function maybeFrame(t,ts){if(!_lastDraw||ts-_lastDraw>=33){_lastDraw=ts;frame(t);}}
+function tick(ts){
+ if(!playing)return;if(document.hidden||_tuneHidden){last=0;if(!_hidSnd){_hidSnd=true;try{aud.stop();}catch(e){}}requestAnimationFrame(tick);return;}_hidSnd=false;if(!last)last=ts;var dt=Math.min(0.05,(ts-last)/1000);last=ts;
+ if(cdE>=0){
+  var p0=Math.floor(cdE);cdE+=dt;var p1=Math.floor(cdE);
+  if(cdE>=3){cdE=-1;goE=0;aud.beep(1320,.5);}else if(p1>p0)aud.beep(660,.14);
+  maybeFrame(manual?ms.t:pt,ts);if(playing)requestAnimationFrame(tick);return;
+ }
+ if(goE>=0){goE+=dt;if(goE>=1)goE=-1;}
+ if(manual){
+  var m=mstep(dt);
+  aD+=m.rpm*360/60*dt*0.004;aN+=m.rpm/m.r*360/60*dt*0.004;bOff+=m.v*dt*30;
+  if(raceOn&&!mFin&&m.x>=raceD){mFin=true;mTP=m.t-(m.x-raceD)/Math.max(m.v,0.5);mEnd=1.5;}
+  if(mFin){mEnd-=dt;if(mEnd<=0){playing=false;held=false;$('grip').classList.remove('down');setBtn('Replay');aud.stop();}}
+  maybeFrame(ms.t,ts);if(playing)requestAnimationFrame(tick);return;
+ }
+ pt+=dt*spd;var s=cur.o[Math.min(cur.o.length-1,Math.round(pt/SP.dt))];
+ aD+=s.rpm*360/60*dt*0.004*Math.min(spd,2);aN+=s.rpm/s.r*360/60*dt*0.004*Math.min(spd,2);bOff+=s.v*dt*30*Math.min(spd,2);
+ if(pt>=endT()){pt=endT();playing=false;setBtn('Replay');aud.stop();}
+ maybeFrame(pt,ts);if(playing)requestAnimationFrame(tick);
+}
+/* ---------- engine sound (synthesised, Web Audio) ---------- */
+/* Single-cylinder 4-stroke: one firing every 2 crank revs, so firing rate = rpm/120 Hz. */
+var aud=(function(){
+ var ctx,master,o1,o2,o3,g1,g2,g3,lp,nf,ng,started=false,enabled=true,ok=true;
+ function init(){
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC){ok=false;return;}
+  ctx=new AC();
+  master=ctx.createGain();master.gain.value=0;
+  var comp=ctx.createDynamicsCompressor();
+  lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=1.4;lp.frequency.value=900;
+  var N=56,re=new Float32Array(N),im=new Float32Array(N);
+  for(var n=1;n<N;n++)im[n]=1/Math.pow(n,0.5);
+  var pulse=ctx.createPeriodicWave(re,im);
+  o1=ctx.createOscillator();o1.setPeriodicWave(pulse);g1=ctx.createGain();g1.gain.value=0.55;
+  o2=ctx.createOscillator();o2.type='sawtooth';g2=ctx.createGain();g2.gain.value=0.16;
+  o3=ctx.createOscillator();o3.type='square';g3=ctx.createGain();g3.gain.value=0.05;
+  var vib=ctx.createOscillator(),vg=ctx.createGain();vib.frequency.value=9;vg.gain.value=14;vib.connect(vg);vg.connect(o1.detune);vg.connect(o2.detune);
+  var buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  var ns=ctx.createBufferSource();ns.buffer=buf;ns.loop=true;
+  nf=ctx.createBiquadFilter();nf.type='bandpass';nf.Q.value=0.8;nf.frequency.value=1500;ng=ctx.createGain();ng.gain.value=0.05;
+  o1.connect(g1);g1.connect(lp);o2.connect(g2);g2.connect(lp);o3.connect(g3);g3.connect(lp);
+  ns.connect(nf);nf.connect(ng);ng.connect(lp);
+  lp.connect(master);master.connect(comp);comp.connect(ctx.destination);
+  o1.start();o2.start();o3.start();vib.start();ns.start();started=true;
+ }
+ return{
+  start:function(){if(!ok)return;if(!ctx)init();if(!ctx)return;if(ctx.resume)ctx.resume();},
+  set:function(rpm,locked){
+   if(!ok||!ctx||!started)return;var t=ctx.currentTime,k=Math.max(0,Math.min(1,(rpm-1500)/8500));
+   o1.frequency.setTargetAtTime(rpm*(SP.cyl||1)/120,t,0.03);
+   o2.frequency.setTargetAtTime(rpm*(SP.cyl||1)/60,t,0.03);
+   o3.frequency.setTargetAtTime(rpm*(SP.cyl||1)/30,t,0.03);
+   lp.frequency.setTargetAtTime(700+k*5200,t,0.06);
+   nf.frequency.setTargetAtTime(900+k*3200,t,0.06);
+   ng.gain.setTargetAtTime(0.04+k*0.22,t,0.06);
+   var slip=locked?1:0.85;
+   master.gain.setTargetAtTime(enabled?(0.32+k*0.38)*slip:0,t,0.05);
+  },
+  stop:function(){if(!ctx||!started)return;master.gain.setTargetAtTime(0,ctx.currentTime,0.12);},
+  mute:function(m){enabled=!m;if(m&&ctx&&started)master.gain.setTargetAtTime(0,ctx.currentTime,0.05);},
+  beep:function(f,d){if(!ok||!enabled)return;if(!ctx)init();if(!ctx)return;if(ctx.resume)ctx.resume();var t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+0.03);}
+ };
+})();
+$('snd').onclick=function(){var on=!this.classList.contains('on');this.classList.toggle('on',on);this.setAttribute('aria-pressed',on);this.textContent=on?'🔊 Sound':'🔇 Muted';aud.mute(!on);};
+function startPlay(){
+ playing=true;last=0;setBtn('Pause');aud.start();
+ if(raceOn&&cdE<0&&(manual?ms.t<0.001:pt<0.001)){cdE=0;goE=-1;raceRun++;aud.beep(660,.14);}
+ requestAnimationFrame(tick);
+}
+$('play').onclick=function(){
+ if(playing){playing=false;held=false;$('grip').classList.remove('down');setBtn((manual||(raceOn&&(cdE>=0||pt>0.001)))?'Resume':'Play');aud.stop();return;}
+ if(!manual&&pt>=endT()-0.05)pt=0;
+ if(manual&&mFin)msReset();
+ startPlay();
+};
+function setMode(m){
+ manual=(m==='manual');
+ document.querySelectorAll('#modeBtns button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});
+ $('manualPanel').style.display=manual?'block':'none';
+ $('scrubRow').style.display=manual?'none':'';$('spd').style.display=manual?'none':'';
+ $('cvNote').textContent=manual?'(live manual ride)':'(dashed = stock setup)';
+ playing=false;held=false;$('grip').classList.remove('down');aud.stop();
+ cdE=-1;goE=-1;
+ if(manual){msReset();setBtn('Start ride');}else{setBtn(pt>=endT()-0.05?'Replay':'Play');}
+ draw();frame(pt);
+}
+document.querySelectorAll('#modeBtns button').forEach(function(b){b.onclick=function(){setMode(b.dataset.m);};});
+var gripEl=$('grip');
+function gripDown(){if(!manual)return;held=true;gripEl.classList.add('down');if(!playing){if(mFin)msReset();startPlay();}}
+function gripUp(){held=false;gripEl.classList.remove('down');}
+gripEl.addEventListener('pointerdown',function(e){e.preventDefault();try{gripEl.setPointerCapture(e.pointerId);}catch(x){}gripDown();});
+['pointerup','pointercancel','lostpointercapture'].forEach(function(n){gripEl.addEventListener(n,gripUp);});
+gripEl.addEventListener('contextmenu',function(e){e.preventDefault();});
+function typing(t){return t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);}
+document.addEventListener('keydown',function(e){if(!manual||typing(e.target))return;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)gripDown();}});
+document.addEventListener('keyup',function(e){if(!manual)return;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();gripUp();}});
+window.addEventListener('blur',gripUp);
+$('mReset').onclick=function(){msReset();goE=-1;cdE=-1;if(playing&&raceOn){cdE=0;raceRun++;aud.beep(660,.14);}frame(0);};
+$('scrub').oninput=function(){pt=+this.value/1000*SP.T;frame(pt);};
+document.querySelectorAll('#spd button').forEach(function(b){b.onclick=function(){spd=+b.dataset.s;document.querySelectorAll('#spd button').forEach(function(x){x.classList.toggle('on',x===b);});};});
+window.addEventListener('resize',function(){frame(pt);});
+function setDur(){var v=+$('dur').value;if(!v||v<5)v=5;if(v>120)v=120;SP.T=v;if(pt>SP.T)pt=SP.T;run();}
+var _durT=0;$('dur').addEventListener('input',function(){var el=this;if(_durT)return;_durT=requestAnimationFrame(function(){_durT=0;if(+el.value>=5)setDur();});});
+$('dur').addEventListener('change',function(){setDur();this.value=SP.T;});
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){frame(pt);});
+function resetRace(){playing=false;held=false;$('grip').classList.remove('down');aud.stop();cdE=-1;goE=-1;pt=0;msReset();setBtn(manual?'Start ride':'Play');}
+function pickChip(sel,b){document.querySelectorAll(sel).forEach(function(x){x.classList.toggle('on',x===b);});}
+document.querySelectorAll('#raceBtns button').forEach(function(b){b.onclick=function(){raceOn=(b.dataset.r==='on');pickChip('#raceBtns button',b);$('distBtns').style.display=raceOn?'':'none';$('rivRow').style.display=raceOn?'':'none';$('raceHint').style.display=raceOn?'':'none';resetRace();run();};});
+var HONDA=[['Beat 110',5.9,94],['Click 125',8.3,110],['Vario 125',8.3,110],['Giorno+ 125',8.3,106],['Click 160',11.1,114],['Airblade 160',11.1,114],['PCX 160',11.8,132],['ADV 160',11.8,134],['Forza 350',22.5,185],['ADV 350',22.2,186]];
+var rivName='Honda Click 160',rs0=$('rivSel');HONDA.forEach(function(h,i){var o=document.createElement('option');o.value=i;o.textContent='Honda '+h[0];rs0.appendChild(o);});rs0.value=4;
+function rivCalc(){var h=HONDA[+rs0.value],R=70;rivName='Honda '+h[0];var k=Math.pow((h[1]/(h[2]+R))/(B.kw/(B.kg+R)),1/3);rivalK=Math.max(0.8,Math.min(1.25,k));}
+rs0.onchange=function(){rivCalc();resetRace();run();};
+document.querySelectorAll('#distBtns button').forEach(function(b){b.onclick=function(){raceD=+b.dataset.d;pickChip('#distBtns button',b);resetRace();run();};});
+/* ---------- motorcycle picker ---------- */
+var GEARS0=GEARS,GK0=GKEYS,B=null,BK={},BO=[];
+/* id,name,emoji,cc,cooling,kW,rpm@kW,Nm,rpm@Nm,kg,rear tyre [w,ar,rim],seat mm,top km/h,CVT low,high,flyball g,clutch base rpm,colour1,colour2,cylinders,verified,extras */
+[
+['lexi','Lexi 155','💙',155,'liquid-cooled, SOHC, 4-valve, VVA',11.3,8000,14.2,6500,116,[100,90,14],770,121,2.40,.85,13,2700,'#0033a0','#e4002b',1,1,{fin:8,cda:.364,fam:1,bs:'58.0 × 58.7 mm',price:'₱99,900 (intro SRP, 2026)'}],
+['mioi','Mio i 125','🛵',124.8,'air-cooled, SOHC, fuel-injected',6.8,8000,9.6,5500,98,[90,90,14],760,100,2.45,.85,9,2500,'#d6336c','#14213d',1,0],
+['gear','Mio Gear','⚙️',124.8,'air-cooled, SOHC, fuel-injected',6.8,8000,9.6,5500,100,[90,90,14],765,100,2.45,.85,9,2500,'#008a99','#f2a900',1,0],
+['souli','Mio Soul i 125','🎀',124.8,'air-cooled, SOHC, fuel-injected',6.8,8000,9.6,5500,100,[90,90,14],760,100,2.45,.85,9,2500,'#7b3fe4','#f2a900',1,0],
+['gravis','Mio Gravis','🌿',124.8,'air-cooled, SOHC, fuel-injected',6.8,8000,9.6,5500,103,[90,90,14],765,100,2.45,.85,9,2500,'#178a48','#14213d',1,0],
+['fazzio','Mio Fazzio','💖',124.8,'air-cooled, SOHC, hybrid (SMG assist)',6.8,8000,9.6,5500,101,[90,90,14],770,100,2.45,.85,9,2500,'#c2255c','#7b3fe4',1,0],
+['aerox','Aerox 155','🔥',155,'liquid-cooled, SOHC, 4-valve, VVA',11.3,8000,13.9,6500,126,[140,70,14],790,122,2.40,.85,13,2700,'#14213d','#f2a900',1,0,{fam:1,bs:'58.0 × 58.7 mm'}],
+['nmax','NMAX 155','🚀',155,'liquid-cooled, SOHC, 4-valve, VVA',11.3,8000,13.9,6500,131,[130,70,13],765,118,2.40,.85,13,2700,'#2f6fd0','#14213d',1,1,{fam:1,bs:'58.0 × 58.7 mm'}],
+['xmax','XMAX 300','🌟',292,'liquid-cooled, SOHC, 4-valve',20.6,7250,29,5750,179,[140,70,15],795,140,2.35,.80,20,2400,'#5a6785','#e4002b',1,0],
+['tmax','TMAX 560','👑',562,'liquid-cooled, DOHC, parallel twin',35,7500,55.7,5250,218,[160,60,15],800,175,2.30,.80,26,2200,'#14213d','#f2a900',2,0],
+['sporty','Mio Sporty','🏃',113.7,'air-cooled, SOHC, carburetor',5.9,7500,8.5,5500,93,[80,90,14],750,90,2.50,.88,8,2500,'#e85d04','#14213d',1,0],
+['soul','Mio Soul','🎵',113.7,'air-cooled, SOHC, carburetor',5.9,7500,8.5,5500,96,[80,90,14],760,90,2.50,.88,8,2500,'#a61e8c','#ffd166',1,0],
+['mx','Mio MX 125','🧡',124.8,'air-cooled, SOHC, carburetor',6.5,7500,9.5,5500,97,[90,90,14],760,98,2.45,.86,9,2500,'#c92a2a','#14213d',1,0],
+['mioS','Mio i 125 S','🍬',124.8,'air-cooled, SOHC, fuel-injected',6.8,8000,9.6,5500,97,[90,90,14],760,100,2.45,.85,9,2500,'#0b8f8f','#e85d04',1,0],
+['nmaxt','NMAX Turbo','⚡',155,'liquid-cooled, SOHC, 4-valve, VVA (YECVT)',11.3,8000,14.2,6500,133,[130,70,13],765,120,2.40,.85,13,2700,'#0a9c8a','#0033a0',1,1,{fam:1,bs:'58.0 × 58.7 mm'}]
+].forEach(function(a){var o={id:a[0],n:a[1],em:a[2],cc:a[3],cool:a[4],kw:a[5],rP:a[6],nm:a[7],rT:a[8],kg:a[9],ty:a[10],seat:a[11],top:a[12],lo:a[13],hi:a[14],g:a[15],e0:a[16],c1:a[17],c2:a[18],cyl:a[19],ver:a[20]};if(a[21])Object.assign(o,a[21]);BK[o.id]=o;BO.push(o);});
+function mkTQ(b){var N=b.nm,T=b.rT,P=b.rP,Tp=b.kw*1000/(P*2*Math.PI/60);return[[1500,.458*N],[.385*T,.67*N],[.54*T,.817*N],[.69*T,.93*N],[.846*T,.979*N],[T,N],[P,Tp],[P*1.0625,.918*Tp],[P*1.125,.785*Tp],[P*1.1875,.578*Tp],[P*1.25,.26*Tp],[P*1.3125,0]];}
+function n50(v){return Math.round(v/50)*50;}
+function fmt(v){return Math.round(v).toLocaleString();}
+function setT(i,v){var e=$(i);if(e)e.textContent=v;}
+function setA(i,o){var e=$(i);for(var k in o)e.setAttribute(k,o[k]);}
+function calib(top){var sv=ENV;ENV={pw:1,rho:1,wind:0};var lo=.05,hi=1.2;for(var i=0;i<13;i++){SP.cda=(lo+hi)/2;if(topOf({a:STOCKG,b:STOCKG,cs:800,ks:800,rider:70,obr:0,box:0})>top)lo=SP.cda;else hi=SP.cda;}SP.cda=(lo+hi)/2;ENV=sv;}
+/* Calibrate to the rider's real stock bike: real top speed fixes the drag, a real stock 0-201 m time fixes the drivetrain efficiency (standard air, current rider weight). */
+function calApply(tr,vt){
+ var sv=ENV,msg='';ENV={pw:1,rho:1,wind:0};CAL.k=1;
+ if(B.cda)SP.cda=B.cda;else calib(B.top);
+ if(vt>60&&vt<260)calib(vt);
+ if(tr>=7&&tr<=30){
+  for(var it=0;it<3;it++){
+   var lo=.6,hi=1.4;
+   for(var i=0;i<18;i++){CAL.k=(lo+hi)/2;var t=simLong({a:STOCKG,b:STOCKG,cs:800,ks:800,rider:+$('rider').value||70,obr:0,box:0}).r.d201;if(t==null||t>tr)lo=CAL.k;else hi=CAL.k;}
+   CAL.k=(lo+hi)/2;ENV={pw:1,rho:1,wind:0};calib(vt>60&&vt<260?vt:B.top);
+  }
+  msg=Math.abs(CAL.k-1)>.3?'Malayo sa default ang oras mo, kaya malaki ang ibinago ng model ('+(CAL.k>1?'+':'')+Math.round((CAL.k-1)*100)+'% drivetrain). Pakisuri ang timbang at oras.':'Na-calibrate sa totoong motor mo (drivetrain '+(CAL.k>=1?'+':'')+Math.round((CAL.k-1)*100)+'%).';
+ }else if(vt>60&&vt<260)msg='Na-calibrate ang top speed sa '+Math.round(vt)+' km/h.';
+ ENV=sv;return msg;
+}
+function chipRebuild(){
+ $('allW').innerHTML='';$('combo').innerHTML='';WEIGHTS=[];
+ for(var w=STOCKG-4;w<=STOCKG;w++)WEIGHTS.push(w);
+ COMBOS=[[(STOCKG-3)+' g / '+(STOCKG-2)+' g',STOCKG-3,STOCKG-2],[(STOCKG-2)+' g / '+(STOCKG-1)+' g',STOCKG-2,STOCKG-1]];
+ WEIGHTS.forEach(function(w){addChip($('allW'),'All '+w+' g'+(w===STOCKG?' (stock)':''),'all'+w);});
+ COMBOS.forEach(function(c,i){addChip($('combo'),c[0],'c'+i);});addChip($('combo'),'Custom','custom');
+}
+function applyBike(k){
+ B=BK[k];var rw=(B.ty[2]*25.4/2+B.ty[0]*B.ty[1]/100)/1000,wr=B.top/3.6/(2*Math.PI*rw)*60;
+ var S0=Math.round(B.rT*.923/50)*50,Wd=B.rP-S0;
+ SP.kg=B.kg;SP.low=B.lo;SP.high=B.hi;SP.rw=rw;SP.eng0=B.e0;SP.S0=S0;SP.W=Wd;SP.cyl=B.cyl;SP.rP=B.rP;SP.rT=B.rT;
+ SP.fin=B.fin||B.rP*1.02/(B.hi*wr);
+ SP.rmax=Math.ceil(B.rP*1.3125*.95/1000)*1000;SP.vmax=Math.ceil(B.top*1.15/20)*20;
+ LOWR=B.e0+800;HIGHR=B.rP+500;RPMMAX=Math.round(B.rP*1.3125);
+ TQ=mkTQ(B);STOCKG=B.g;STOCK.pL=B.lo;STOCK.pH=B.hi;STOCK.a=STOCK.b=B.g;
+ PUL.stock.lo=PUL.r135.lo=B.lo;PUL.stock.hi=PUL.r135.hi=B.hi;PUL.stock.W=PUL.r135.W=Wd;
+ AFT.lo=B.lo+.05;AFT.hi=Math.max(.6,B.hi-.05);AFT.W=Wd*.95;
+ ['uma','jvt','tsmp','sun','rs8','hirc','grac'].forEach(function(q){PUL[q].lo=AFT.lo;PUL[q].hi=AFT.hi;PUL[q].W=AFT.W;});
+ if(B.fam){GEARS=GEARS0;GKEYS=GK0;}else{
+  var r0=SP.fin/2.74;GEARS={stock:{n:'Stock · '+r0.toFixed(2),r:r0}};GKEYS=['stock'];
+  [[.94,'taller'],[.9,'taller'],[.85,'taller'],[1.08,'shorter'],[1.15,'shorter']].forEach(function(p,i){GEARS['g'+i]={n:(r0*p[0]).toFixed(2)+' ('+p[1]+')',r:r0*p[0]};GKEYS.push('g'+i);});
+ }
+ fillSel($('gear'),GKEYS,function(q){return GEARS[q].n;},'Custom ratio…');
+ var gr=GEARS.stock.r;$('gC').min=(gr*.7).toFixed(2);$('gC').max=(gr*1.4).toFixed(2);$('gC').value=gr.toFixed(2);
+ chipRebuild();$('fA').value=B.g-3;$('fB').value=B.g-1;$('pL').value=B.lo;$('pH').value=B.hi;
+ if(B.cda)SP.cda=B.cda;else calib(B.top);
+ /* look + text */
+ var R=document.documentElement.style;R.setProperty('--bk',B.c1);R.setProperty('--bk2',B.c2);
+ $('bkP').innerHTML=lexiMk('p',{body:B.c1,acc:B.c2,dark:B.c1,helm:B.c2},true);kphTag('bkP','p','#0033a0','You');
+ $('bikes').value=k;
+ var ps=(B.kw*1.3596).toFixed(1),pw=B.kw.toFixed(1)+' kW ('+ps+' PS) @ '+fmt(B.rP)+' rpm',tq=B.nm+' Nm @ '+fmt(B.rT)+' rpm',ty=B.ty[0]+'/'+B.ty[1]+'-'+B.ty[2];
+ $('bcard').innerHTML='<h3>Yamaha '+B.n+'</h3><p>'+B.cc+' cc · '+B.cool+'</p><div class="tags"><span>'+ps+' PS</span><span>'+B.nm+' Nm</span><span>'+B.kg+' kg</span><span>~'+B.top+' km/h</span></div>';
+ setT('appSub','Yamaha '+B.n+' CVT tuner');setT('pillBk',B.n);setT('aboutSub','Y-SprintCom Tuning · Yamaha '+B.n+' CVT tuner');setT('gh',B.n+' at a glance');
+ setT('subTxt','Pick flyballs and springs, then watch a full-throttle run. Stock '+B.n+': '+B.g+' g flyballs, 800 center spring, 800 clutch spring.');
+ var F=[['Engine',B.cc+' cc, '+B.cool],['Max power',pw],['Max torque',tq],['Kerb weight',B.kg+' kg'],['Seat height',B.seat+' mm'],['Rear tyre',ty]];if(B.price)F.push(['Intro SRP (PH)',B.price]);
+ $('facts').innerHTML=F.map(function(x){return '<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>';}).join('');
+ setT('specH',B.n+' data used');
+ var gs=B.fam?'12/35 · 2.92 : 1 (gear changes are scaled from this)':GEARS.stock.r.toFixed(2)+' : 1 (assumed, gear changes are scaled from this)';
+ var SR=[['Engine',B.cc+' cc, '+B.cool]];if(B.bs)SR.push(['Bore × stroke',B.bs]);
+ SR=SR.concat([['Max power',pw],['Max torque',tq],['Kerb weight',B.kg+' kg'],['Rear tyre',ty],['Drive','V-belt CVT, dry centrifugal clutch'],['CVT ratio (assumed)',B.lo.toFixed(2)+' to '+B.hi.toFixed(2)],['Final reduction (assumed)',SP.fin.toFixed(1)+' : 1'],['Rear gear set (stock)',gs],['Stock top speed (calibrated)',B.top+' km/h']]);
+ $('spec').innerHTML=SR.map(function(x){return '<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>';}).join('');
+ setT('specNote',(B.ver?'Power, torque and drivetrain type come from published specs. ':'Power, torque, weight and tyre size are approximate published or typical figures, so check them against your own variant. ')+'Yamaha doesn’t publish the CVT and final ratios, so those are assumed, and so are the stock flyball weight and spring ratings. Air drag is calibrated so the stock setup tops out near '+B.top+' km/h with a 70 kg rider. The spring and flyball response is a simplified model, so treat results as relative changes from stock, not exact dyno or track numbers.');
+ setT('rpmNote','The rpm bar turns red at '+fmt(HIGHR)+' rpm and above (past the '+fmt(B.rP)+' rpm power peak). Rotation is slowed so you can see it. Flyballs move outward as rpm rises, closing the drive pulley and pushing the belt to a larger radius.');
+ var fl=[1,2,3,4].map(function(d){var w=B.g-d;return w+' g ≈ '+fmt(n50(S0*Math.sqrt(B.g/w)))+' rpm';}).join(', ');
+ setT('dFly',B.g+' g each (assumed). In this tool the shift starts around '+fmt(S0)+' rpm. Roughly: '+fl+'.');
+ setT('dCs','800 rating. Shift starts around '+fmt(S0)+' rpm. Roughly: '+[1000,1200,1500,2000].map(function(v){return v+' ≈ '+fmt(n50(S0*Math.sqrt(v/800)))+' rpm';}).join(', ')+'.');
+ setT('dKs','800 rating, engaging around '+fmt(B.e0+800)+' rpm. Roughly: '+[1000,1500,2000].map(function(v){return v+' ≈ '+fmt(B.e0+v)+' rpm';}).join(', ')+'.');
+ setT('dPul','15° ramp, '+B.lo.toFixed(2)+' to '+B.hi.toFixed(2)+' ratio.');
+ setT('dCal','The stock '+B.top+' km/h top speed is set with a 70 kg rider.');
+ var u=180/RPMMAX;setA('bLo',{width:LOWR*u});setA('bMid',{x:230+LOWR*u,width:(HIGHR-LOWR)*u});setA('bHi',{x:230+HIGHR*u,width:180-HIGHR*u});setA('bLn',{x1:230+HIGHR*u,x2:230+HIGHR*u});
+ var cq={t:'',v:''};try{cq=JSON.parse(localStorage.getItem('sprint_tune_cal_'+B.id)||'{}')||{};}catch(e){}
+ $('calT').value=cq.t||'';$('calV').value=cq.v||'';CAL.k=1;$('calInfo').textContent='';
+ if(+cq.t||+cq.v){$('calInfo').textContent=calApply(+cq.t||0,+cq.v||0);}
+ rivCalc();SP.T=26;$('dur').value=26;resetRace();$('reset').onclick();
+}
+/* snapshot used by the Results / Share layer */
+window.__tuneSnap=function(rs){
+ var tp=rs&&isFinite(rs.tp)?rs.tp:null,v=0;
+ if(tp!=null){if(manual)v=ms.v*3.6;else{var q=cur.o[Math.min(cur.o.length-1,Math.round(tp/SP.dt))];v=q?q.v*3.6:0;}}
+ var gr=cfg.fdr*GEARS.stock.r;
+ return{bike:B.id,bn:B.n,mode:manual?'manual':'auto',dist:raceD,time:tp,st:rTS,rt:rTR,rn:rivName,res:rs?rs.res:'',v:v,
+  s:{a:cfg.a,b:cfg.b,cs:cfg.cs,ks:cfg.ks,pul:cfg.pul,pA:cfg.pA,pL:cfg.pL,pH:cfg.pH,gear:cfg.gear,gr:+gr.toFixed(3),exh:cfg.exh,rider:cfg.rider,obr:cfg.obr,box:cfg.box,road:$('road').value,roadC:+$('roadC').value||0,roadF:+$('roadF').value||0,env:cfg.env,wnd:cfg.wnd,
+   t:{fly:cfg.a===cfg.b?cfg.a+' g (all six)':cfg.a+' g / '+cfg.b+' g',pul:cur&&cur.d?cur.d.pn:'Stock pulley',gear:(cfg.gear==='custom'?'Custom · '+gr.toFixed(2):(GEARS[cfg.gear]||GEARS.stock).n),cs:cfg.cs+' rpm',ks:cfg.ks+' rpm',exh:EXN[cfg.exh],road:$('road').options[$('road').selectedIndex].text,env:(ENVP[cfg.env]||ENVP.std)[0]+(ENV.wind?' · '+(WINDP[cfg.wnd]||WINDP['0'])[0]:'')}}};
+};
+/* put somebody else's setup into the controls */
+window.__tuneApply=function(S){
+ if(!S||!BK[S.bike])return false;
+ if(B.id!==S.bike){applyBike(S.bike);try{localStorage.setItem('sprint_tune_bike',S.bike);}catch(e){}}
+ var s=S.s||{};
+ function setSel(id,val,cid){var el=$(id),ok=false;for(var i=0;i<el.options.length;i++)if(el.options[i].value===String(val))ok=true;if(ok){el.value=String(val);}else if(cid){el.value='custom';$(cid).value=val;}}
+ var m=-1;COMBOS.forEach(function(c,i){if(c[1]===s.a&&c[2]===s.b)m=i;});
+ if(s.a===s.b&&WEIGHTS.indexOf(s.a)>-1)sel='all'+s.a;else if(m>-1)sel='c'+m;else{sel='custom';$('fA').value=s.a;$('fB').value=s.b;}
+ setSel('cs',s.cs,'csC');setSel('ks',s.ks,'ksC');
+ if(PUL[s.pul]||s.pul==='custom')$('pul').value=s.pul;if(s.pul==='custom'){$('pA').value=s.pA;$('pL').value=s.pL;$('pH').value=s.pH;}
+ if(GEARS[s.gear])$('gear').value=s.gear;else{$('gear').value='custom';$('gC').value=s.gr;}
+ $('exh').value=s.exh||'stock';$('rider').value=s.rider||70;$('obr').value=s.obr||0;$('box').value=s.box||0;
+ setSel('road',s.road||'0');if(s.roadC)$('roadC').value=s.roadC;if(s.roadF)$('roadF').value=s.roadF;
+ if(ENVP[s.env])$('env').value=s.env;if(WINDP[s.wnd])$('wnd').value=s.wnd;
+ resetRace();read();return true;
+};
+var bw=$('bikes');BO.forEach(function(o){var b=document.createElement('option');b.value=o.id;b.textContent=o.n;bw.appendChild(b);});bw.onchange=function(){applyBike(bw.value);};
+setBtn('Play');
+var lastBike='lexi';try{lastBike=localStorage.getItem('sprint_tune_bike')||'lexi';}catch(e){}if(!BK[lastBike])lastBike='lexi';applyBike(lastBike);
+bw.addEventListener('change',function(){try{localStorage.setItem('sprint_tune_bike',bw.value);}catch(e){}});
+})();
+</script>
+<script>
+
+/* ---------- Y-SprintCom additions: theme sync, setup summary, share ---------- */
+(function(){
+ 'use strict';
+ var root=document.documentElement,P=null,framed=false;
+ try{if(window.parent&&window.parent!==window){P=window.parent.document.documentElement;framed=true;}}catch(e){P=null;}
+ var MAP={'--pb':'--k-pb','--pa':'--k-pa','--pr':'--k-pr','--prl':'--k-prl','--prd':'--k-prd','--d0':'--k-d0','--d1':'--k-d1','--d2':'--k-d2','--d3':'--k-d3','--tx':'--k-tx','--tx2':'--k-tx2','--line':'--k-ln','--rad':'--k-rad'};
+ function theme(t){if(root.dataset.theme!==t){root.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#ffffff':'#041a6e';}}
+ function sync(){
+  try{
+   if(P){
+    var cs=window.parent.getComputedStyle(P);
+    theme(P.dataset.theme==='light'?'light':'dark');
+    for(var k in MAP){var v=cs.getPropertyValue(k).trim();if(v)root.style.setProperty(MAP[k],v);else root.style.removeProperty(MAP[k]);}
+   }else{
+    var t='light';try{if(localStorage.getItem('sprint_theme')==='dark')t='dark';}catch(e){}
+    theme(t);
+   }
+  }catch(e){}
+  if(window.__tuneRedraw)window.__tuneRedraw();
+ }
+ sync();
+ if(P){
+  try{
+   var mo=new MutationObserver(function(){clearTimeout(sync._t);sync._t=setTimeout(sync,60);});
+   mo.observe(P,{attributes:true,attributeFilter:['data-theme','class','style']});
+   mo.observe(window.parent.document.head,{childList:true,subtree:true,characterData:true});
+  }catch(e){}
+  window.addEventListener('focus',sync);document.addEventListener('visibilitychange',sync);
+ }
+ window.__sprintSync=sync;
+
+ /* ----- summary chips + share ----- */
+ var _elC={};function $(i){var e=_elC[i];if(!e||!e.isConnected){e=document.getElementById(i);if(e)_elC[i]=e;}return e;}function _tx(i,v){var e=$(i);if(e&&e._txv!==v){e._txv=v;e.textContent=v;}}
+ function selTxt(id){var s=$(id);if(!s||!s.options||s.selectedIndex<0)return '';return s.options[s.selectedIndex].text.replace(/\s+/g,' ').trim();}
+ function num(id){var e=$(id);return e?(+e.value||0):0;}
+ function onChip(id){var b=document.querySelector('#'+id+' button.on');return b?b.textContent.replace(/\s+/g,' ').trim():'';}
+ function flyballs(){
+  var c=$('cust');if(c&&c.style.display!=='none'&&$('fA'))return $('fA').value+' g / '+$('fB').value+' g (custom)';
+  var cb=onChip('combo');if(cb&&!/custom/i.test(cb))return cb;
+  var w=onChip('allW');if(w&&!/custom/i.test(w))return w;
+  return cb||w||'';
+ }
+ function lines(){
+  var o={bike:'Yamaha '+selTxt('bikes').replace(/^Yamaha\s+/i,'')};
+  o.fly=flyballs();o.pul=selTxt('pul');o.gear=selTxt('gear');o.cs=selTxt('cs');o.ks=selTxt('ks');o.exh=selTxt('exh');o.road=selTxt('road');
+  o.rider=num('rider');o.obr=num('obr');o.box=num('box');
+  var rows=[];document.querySelectorAll('#res tr').forEach(function(tr){var td=tr.querySelectorAll('td,th');if(td.length>=2)rows.push([td[0].textContent.trim(),td[td.length-1].textContent.replace(/\s+/g,' ').trim()]);});
+  o.res=rows;return o;
+ }
+ function chips(){
+  var host=$('sumChips');if(!host)return;var o=lines(),it=[];
+  function add(k,v,hot){if(v)it.push('<span'+(hot?' class="hot"':'')+'><i>'+k+'</i>'+String(v).replace(/[<>&]/g,'')+'</span>');}
+  add('Flyball',o.fly,1);add('Pulley',o.pul);add('Gear',o.gear);add('Center',o.cs);add('Clutch',o.ks);add('Exhaust',o.exh);
+  add('Load',(o.rider+o.obr+o.box)+' kg');add('Road',o.road);
+  host.innerHTML=it.join('');
+ }
+ function text(){
+  var o=lines(),t=['🏍️ Y-SprintCom Tuning','🔧 '+o.bike,
+   'Flyball: '+o.fly+' · Pulley: '+o.pul,'Gear: '+o.gear+' · Center spring: '+o.cs+' · Clutch spring: '+o.ks,
+   'Exhaust: '+o.exh+' · Road: '+o.road,'Load: rider '+o.rider+' kg'+(o.obr?' + OBR '+o.obr+' kg':'')+(o.box?' + box '+o.box+' kg':'')];
+  var keep=/0.60 km|0.100 m|0.201 m|0.1 km|top speed|speed after|clutch engages|shift starts/i,rr=o.res.filter(function(r){return keep.test(r[0]);}).slice(0,8);
+  if(rr.length){t.push('📊 Result');rr.forEach(function(r){t.push(r[0]+': '+r[1]);});}
+  var s=t.join('\n');return s.length>980?s.slice(0,977)+'…':s;
+ }
+ window.__toast=function(m){toast(m);};
+ var tm;function toast(m){var e=$('ktoast');if(!e)return;e.textContent=m;e.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){e.classList.remove('on');},2200);}
+ function copy(s){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s);
+  return new Promise(function(ok,no){try{var a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();document.execCommand('copy')?ok():no();a.remove();}catch(e){no(e);}});
+ }
+ var rb=$('shareChat'),cb=$('shareCopy');
+ if(rb)rb.onclick=function(){
+  var s=text();
+  if(framed){try{window.parent.postMessage({type:'sprint-tuning-share',text:s},location.origin);toast('Setup sent to your chat box');return;}catch(e){}}
+  copy(s).then(function(){toast('Setup copied');},function(){toast('Could not copy');});
+ };
+ if(cb)cb.onclick=function(){
+  var s=text();
+  if(navigator.share){navigator.share({text:s}).catch(function(){});return;}
+  copy(s).then(function(){toast('Setup copied');},function(){toast('Could not copy');});
+ };
+ if(!framed&&rb)rb.querySelector('span').textContent='Copy setup';
+ var rt;function later(){clearTimeout(rt);rt=setTimeout(chips,80);}
+ var res=$('res');if(res&&window.MutationObserver)new MutationObserver(later).observe(res,{childList:true,subtree:true,characterData:true});
+ document.addEventListener('change',later);document.addEventListener('click',later);
+ chips();
+
+ /* ----- about dialog ----- */
+ var sc=$('aboutScrim');
+ function open(){sc.classList.add('open');}function close(){sc.classList.remove('open');}
+ $('aboutBtn').onclick=open;$('aboutX').onclick=close;
+ sc.addEventListener('click',function(e){if(e.target===sc)close();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+})();
+
+</script>
+<script>
+/* ---------- v1.8: Results + Ranking, finish card, share to GC ---------- */
+(function(){
+ 'use strict';
+ var $=function(i){return document.getElementById(i);};
+ var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var framed=false;try{framed=!!(window.parent&&window.parent!==window&&window.parent.document);}catch(e){}
+ var D={list:[],n:0,ok:false},F={tab:'rank',bike:'all',dist:201,mode:'auto',by:'time'},open=false,poll=null,LAST=null;
+ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function LS(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return '';}
+ function uid(){var u=LS('sprint_tune_uid');if(!u||u.length<8){u=(window.crypto&&crypto.randomUUID?crypto.randomUUID():'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,12)).replace(/[^A-Za-z0-9\-]/g,'');LS('sprint_tune_uid',u);}return u;}
+ function myName(){var n=LS('sprint_tune_name')||LS('sprint_name')||'';n=n.replace(/\uD83C\uDFC1/g,'').replace(/\s+/g,' ').trim().slice(0,24);return n||('Rider-'+uid().slice(-4));}
+ function toast(m){if(window.__toast)window.__toast(m);}
+ function post(path,obj){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)}).then(function(r){return r.json().then(function(j){j._s=r.status;return j;});});}
+ var bikeN={};function bikes(){var s=$('bikes');if(!s)return;for(var i=0;i<s.options.length;i++)bikeN[s.options[i].value]=s.options[i].textContent;}
+ function bn(id){return bikeN[id]||id;}
+ function fT(t){return(+t).toFixed(2)+' s';}
+ function hue(u){var h=0;for(var i=0;i<u.length;i++)h=(h*31+u.charCodeAt(i))%360;return h;}
+ function av(u,name,cls){return '<div class="av '+(cls||'')+'" style="background:linear-gradient(140deg,hsl('+hue(u)+' 75% 58%),hsl('+((hue(u)+40)%360)+' 70% 38%))">'+esc((name||'?').trim().charAt(0))+'</div>';}
+ function ago(t){var s=Math.max(0,(Date.now()-t)/1000);if(s<60)return 'ngayon lang';if(s<3600)return Math.floor(s/60)+' min ang nakalipas';if(s<86400)return Math.floor(s/3600)+' oras ang nakalipas';if(s<604800)return Math.floor(s/86400)+' araw ang nakalipas';return new Date(t).toLocaleDateString();}
+ function gain(e){return e.st>0?(e.st-e.time)/e.st*100:0;}
+ function distN(d){return d===1000?'1 km':d+' m';}
+ /* ----- data ----- */
+ function load(){return post('/tune/list',{uid:uid()}).then(function(j){if(j&&j.list){D.list=j.list;D.n=j.n||j.list.length;D.ok=true;paintCnt();if(open)paint();}}).catch(function(){});}
+ function paintCnt(){var b=$('rsCnt'),n=D.n;var o=b.textContent;b.textContent=n>99?'99+':(n?String(n):'');if(o!==b.textContent&&n){var f=$('rsFab');f.classList.remove('ping');void f.offsetWidth;f.classList.add('ping');}}
+ function flush(){var q=[];try{q=JSON.parse(LS('sprint_tune_q')||'[]')||[];}catch(e){}if(!q.length)return;LS('sprint_tune_q',null);q.forEach(function(p){post('/tune/submit',p).then(function(j){if(!j||j._s>=500)throw 0;}).catch(function(){queue(p);});});}
+ function queue(p){var q=[];try{q=JSON.parse(LS('sprint_tune_q')||'[]')||[];}catch(e){}q.push(p);LS('sprint_tune_q',JSON.stringify(q.slice(-20)));}
+ /* ----- ranking views ----- */
+ function chipsOf(e){var t=(e.s&&e.s.t)||{},s=e.s||{},it=[['Flyball',t.fly],['Pulley',t.pul],['Gear',t.gear],['Center',t.cs],['Clutch',t.ks],['Exhaust',t.exh],['Load',s.rider!=null?(s.rider+(s.obr||0)+(s.box||0))+' kg':''],['Road',t.road],['Hangin',t.env]];
+  return '<div class="chp">'+it.filter(function(x){return x[1];}).map(function(x){return '<span><i>'+x[0]+'</i>'+esc(x[1])+'</span>';}).join('')+'</div>';}
+ function badge(e){var r=e.res==='win'?'<span class="bdg win">Panalo</span>':e.res==='tie'?'<span class="bdg tie">Tabla</span>':e.rn?'<span class="bdg lose">Talo</span>':'';return r+(e.mode==='manual'?'<span class="bdg man">🕹️</span>':'');}
+ function detail(e){var g=gain(e);return '<div class="dt">'+chipsOf(e)+'<div class="ln" style="font-size:12.5px;color:var(--k-tx2);margin-bottom:8px">'+distN(e.dist)+' · '+fT(e.time)+' @ '+Math.round(e.v)+' km/h · stock '+fT(e.st)+' ('+(g>=0?'−':'+')+Math.abs(e.st-e.time).toFixed(2)+' s)'+(e.rn&&e.rt?' · '+esc(e.rn)+' '+fT(e.rt):'')+' · '+ago(e.t)+'</div><div class="bt"><button class="pri" data-ap="'+e.id+'">⚙️ Gamitin ang set na ito</button>'+(e.me?'<button class="del" data-del="'+e.id+'">🗑 Burahin</button>':'')+'</div></div>';}
+ function row(e,i,n,extra){var g=gain(e),top=n&&n<=3?' t'+n:'';var val=F.by==='gain'&&extra!=='u'?'<b>'+(g>=0?'+':'')+g.toFixed(1)+'%</b><small>'+fT(e.time)+'</small>':'<b>'+fT(e.time)+'</b><small class="'+(g>0.05?'up':g<-0.05?'dn':'')+'">'+(g>=0?'−':'+')+Math.abs(e.st-e.time).toFixed(2)+' s vs stock</small>';
+  return '<div class="rk'+top+(e.me?' me':'')+'" style="--i:'+Math.min(i,14)+'" data-id="'+e.id+'"><div class="hr"><div class="n">'+(n?n:'·')+'</div>'+av(e.u,e.name)+'<div class="w"><b>'+esc(e.name)+(e.me?' <span class="bdg man" style="background:#2f6bff33;color:#8fb0ff">ikaw</span>':'')+badge(e)+'</b><small>'+esc(bn(e.bike))+' · '+esc((e.s&&e.s.t&&e.s.t.fly)||'')+(extra==='u'?' · '+distN(e.dist):'')+'</small></div><div class="v">'+val+'</div></div>'+detail(e)+'</div>';}
+ function best(list){var m={};list.forEach(function(e){var k=e.u,c=m[k];if(!c||(F.by==='gain'?gain(e)>gain(c):e.time<c.time))m[k]=e;});var a=Object.keys(m).map(function(k){return m[k];});a.sort(function(x,y){return F.by==='gain'?gain(y)-gain(x):x.time-y.time;});return a;}
+ function podium(a){if(!a.length)return '';var o=[a[1],a[0],a[2]],cl=['g2','g1','g3'],nn=['2','1','3'];
+  return '<div class="pod">'+o.map(function(e,i){if(!e)return '<div></div>';return '<div class="p '+cl[i]+'">'+(cl[i]==='g1'?'<div class="crown">👑</div>':'')+av(e.u,e.name)+'<div class="nm">'+esc(e.name)+'</div><div class="tm">'+(F.by==='gain'?(gain(e)>=0?'+':'')+gain(e).toFixed(1)+'%':fT(e.time))+'</div><div class="bar">'+nn[i]+'</div></div>';}).join('')+'</div>';}
+ function paintRank(){var l=D.list.filter(function(e){return e.dist===F.dist&&e.mode===F.mode&&(F.bike==='all'||e.bike===F.bike);}),a=best(l);
+  if(!a.length)return '<div class="rsEmpty"><span class="big">🏁</span><b>Wala pang result dito.</b><br>Mag-race ng '+distN(F.dist)+' sa Tuning page para mauna sa ranking!</div>';
+  var me=null;a.forEach(function(e,i){if(e.me)me=i+1;});
+  return (me?'<div class="rsNote" style="margin:0 0 8px;font-size:13px;color:var(--k-tx)">Ikaw ay <b>#'+me+'</b> sa <b>'+a.length+'</b> rider'+(a.length>1?'s':'')+(F.bike!=='all'?' · '+esc(bn(F.bike)):'')+'</div>':'')+podium(a)+a.slice(0,100).map(function(e,i){return row(e,i,i+1);}).join('')+'<p class="rsNote">Pinakamabilis na run ng bawat rider. '+(F.bike==='all'?'Magkaiba ang motor, kaya subukan ang <b>Pinakamalaki ang improve</b> para patas.':'')+' Ang oras ay galing sa simulator ng bawat rider.</p>';}
+ function paintUsers(){var l=D.list.filter(function(e){return F.bike==='all'||e.bike===F.bike;}),g={},o=[];l.forEach(function(e){if(!g[e.u]){g[e.u]=[];o.push(e.u);}g[e.u].push(e);});
+  if(!o.length)return '<div class="rsEmpty"><span class="big">👥</span><b>Wala pang nag-save ng result.</b></div>';
+  o.sort(function(x,y){return g[y][0].t-g[x][0].t;});
+  return o.slice(0,80).map(function(u,i){var r=g[u].slice().sort(function(a,b){return b.t-a.t;}),f=r[0],mine=f.me;
+   return '<details class="us" style="--i:'+Math.min(i,14)+'"'+(mine?' open':'')+'><summary>'+av(u,f.name)+'<div><b>'+esc(f.name)+(mine?' <span class="bdg man" style="background:#2f6bff33;color:#8fb0ff">ikaw</span>':'')+'</b><small>'+esc(bn(f.bike))+' · huli: '+ago(f.t)+'</small></div><span class="cnt">'+r.length+' run'+(r.length>1?'s':'')+'</span></summary><div class="in">'+r.slice(0,25).map(function(e,k){return row(e,k,0,'u');}).join('')+'</div></details>';}).join('');}
+ function paintMe(){var l=D.list.filter(function(e){return e.me;}).sort(function(a,b){return b.t-a.t;}),w=l.filter(function(e){return e.res==='win';}).length,bt={};l.forEach(function(e){var k=e.bike+e.dist+e.mode;if(!bt[k]||e.time<bt[k].time)bt[k]=e;});
+  var h='<div class="nmrow"><input id="rsNm" maxlength="24" value="'+esc(myName())+'" aria-label="Pangalan sa ranking"><button class="rsb pri" id="rsNmGo" type="button">I-save ang pangalan</button></div>';
+  h+='<div class="sm"><div><b>'+l.length+'</b><small>Mga run</small></div><div><b>'+w+'</b><small>Panalo</small></div><div><b>'+Object.keys(bt).length+'</b><small>Personal best</small></div></div>';
+  if(!l.length)return h+'<div class="rsEmpty"><span class="big">🏍️</span><b>Wala ka pang saved result.</b><br>Tapusin ang isang drag race at awtomatiko itong ma-sa-save dito.</div>';
+  return h+l.slice(0,50).map(function(e,i){return row(e,i,0,'u');}).join('')+'<p class="rsNote">Ang pangalan sa ranking ay galing sa pangalan mo sa app. Puwede mo itong palitan sa taas.</p>';}
+ function paint(){var b=$('rsBody'),y=b.scrollTop;b.innerHTML=F.tab==='rank'?paintRank():F.tab==='users'?paintUsers():paintMe();b.scrollTop=y;
+  $('rsFlt').style.display=F.tab==='me'?'none':'';$('rsDist').style.display=F.tab==='rank'?'':'none';$('rsOpt').style.display=F.tab==='rank'?'':'none';
+  $('rsSub').textContent=D.ok?D.n+' result'+(D.n===1?'':'s')+' · '+new Set(D.list.map(function(e){return e.u;})).size+' rider(s)':'Naglo-load…';}
+ function fillBikes(){bikes();var s=$('rsBike'),h='<option value="all">Lahat ng motor</option>';Object.keys(bikeN).forEach(function(k){h+='<option value="'+k+'">'+esc(bikeN[k])+'</option>';});s.innerHTML=h;s.value=F.bike;}
+ function openSheet(){open=true;document.body.classList.add('rs-open');$('rsSheet').classList.add('open');fillBikes();if(!F.set){F.set=1;F.bike='all';}paint();load();clearInterval(poll);poll=setInterval(load,15000);var fc=$('finCard');fc.classList.remove('show');}
+ function closeSheet(){open=false;document.body.classList.remove('rs-open');$('rsSheet').classList.remove('open');clearInterval(poll);}
+ /* ----- events ----- */
+ $('rsFab').onclick=openSheet;$('rsX').onclick=closeSheet;$('rsBd').onclick=closeSheet;
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&open)closeSheet();});
+ $('rsTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;F.tab=b.dataset.t;[].forEach.call($('rsTabs').children,function(x){x.classList.toggle('on',x===b);});paint();});
+ $('rsBike').onchange=function(){F.bike=this.value;paint();};
+ $('rsDist').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;F.dist=+b.dataset.d;[].forEach.call($('rsDist').children,function(x){x.classList.toggle('on',x===b);});paint();});
+ $('rsOpt').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.m){F.mode=b.dataset.m;}else F.by=b.dataset.b;[].forEach.call($('rsOpt').children,function(x){x.classList.toggle('on',(x.dataset.m&&x.dataset.m===F.mode)||(x.dataset.b&&x.dataset.b===F.by));});paint();});
+ $('rsBody').addEventListener('click',function(e){
+  var ap=e.target.closest('[data-ap]');if(ap){var en=D.list.filter(function(x){return x.id===ap.dataset.ap;})[0];if(en&&window.__tuneApply&&window.__tuneApply(en)){closeSheet();window.scrollTo({top:0,behavior:'smooth'});toast('Nailagay ang CVT set ni '+en.name+'. Pindutin ang Start race!');}else toast('Hindi mailagay ang set na ito');return;}
+  var dl=e.target.closest('[data-del]');if(dl){if(!dl.dataset.sure){dl.dataset.sure=1;dl.textContent='Sigurado? Pindutin ulit';setTimeout(function(){dl.dataset.sure='';dl.textContent='🗑 Burahin';},2500);return;}post('/tune/del',{id:dl.dataset.del,uid:uid()}).then(function(){D.list=D.list.filter(function(x){return x.id!==dl.dataset.del;});D.n=D.list.length;paintCnt();paint();toast('Nabura ang result');});return;}
+  var go=e.target.closest('#rsNmGo');if(go){var v=($('rsNm').value||'').replace(/\s+/g,' ').trim().slice(0,24);if(v){LS('sprint_tune_name',v);toast('Na-save ang pangalan. Lalabas ito sa susunod mong race.');}return;}
+  var r=e.target.closest('.rk .hr');if(r&&r.parentNode.classList){r.parentNode.classList.toggle('open');}
+ });
+ /* ----- finish card ----- */
+ var fc=$('finCard');
+ function hideCard(){fc.classList.remove('show');}
+ $('fcX').onclick=hideCard;$('fcRes').onclick=openSheet;
+ $('play').addEventListener('click',hideCard);
+ function shareText(sn,rk){var s=sn.s,t=s.t||{},g=sn.st-sn.time,L=['🏁 Y-SprintCom Drag Race · '+distN(sn.dist),'🏍️ Yamaha '+sn.bn,'⏱ '+fT(sn.time)+' @ '+Math.round(sn.v)+' km/h'+(isFinite(sn.st)?' (stock '+fT(sn.st)+', '+(g>=0?'−':'+')+Math.abs(g).toFixed(2)+' s)':'')];
+  if(sn.rn&&isFinite(sn.rt))L.push('🆚 '+sn.rn+' '+fT(sn.rt)+' → '+(sn.res==='win'?'PANALO 🏆':sn.res==='tie'?'TABLA 🤝':'TALO 💥'));
+  if(rk&&rk.rank)L.push('🥇 Rank #'+rk.rank+' sa '+rk.total+' rider'+(rk.total>1?'s':''));
+  L.push('🔧 CVT SET','Flyball: '+t.fly+' · Pulley: '+t.pul,'Gear: '+t.gear,'Center: '+t.cs+' · Clutch: '+t.ks,'Exhaust: '+t.exh,'Load: '+(s.rider+(s.obr||0)+(s.box||0))+' kg · '+t.road);
+  if(s.env&&s.env!=='std'||s.wnd&&s.wnd!=='0')L.push('🌡️ '+t.env);
+  var x=L.join('\n');return x.length>980?x.slice(0,977)+'…':x;}
+ function doShare(sn,rk,btn){var text=shareText(sn,rk);
+  function ok(){btn.textContent='✔ Naibahagi sa GC';btn.classList.add('done');btn.disabled=true;}
+  if(framed){try{window.parent.postMessage({type:'sprint-tuning-share',text:text,send:true},location.origin);ok();return;}catch(e){}}
+  if(navigator.share){navigator.share({text:text}).then(ok).catch(function(){});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast('Na-copy ang CVT set. I-paste sa GC.');ok();},function(){toast('Hindi ma-copy');});}else toast('Hindi ma-share dito');}
+ var confDone=0;
+ function confetti(){if(reduce)return;var c=$('rsFx'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,P=[],cols=['#ffd45a','#e4102d','#1f63ff','#2fd27a','#fff','#ff8a00'];
+  for(var i=0;i<130;i++)P.push({x:W/2+(Math.random()-.5)*80,y:H*.7,vx:(Math.random()-.5)*14,vy:-8-Math.random()*13,w:5+Math.random()*7,h:3+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.5,c:cols[i%cols.length]});
+  var t0=performance.now(),id=++confDone;(function f(t){if(id!==confDone)return;var d=t-t0;x.clearRect(0,0,W,H);P.forEach(function(p){p.vy+=.38;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=Math.max(0,1-d/2600);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();});if(d<2700)requestAnimationFrame(f);else x.clearRect(0,0,W,H);})(t0);}
+ window.__raceDone=function(rs){
+  var sn=window.__tuneSnap&&window.__tuneSnap(rs);bikes();if(!sn||sn.time==null||!isFinite(sn.time))return;
+  var R={win:['#2fd27a','🏆 Panalo ka!'],lose:['#ff3a55','💥 Talo, pero may susunod!'],tie:['#f2a900','🤝 Tabla!']}[sn.res]||['#1f63ff','🏁 Tapos na!'];
+  fc.style.setProperty('--fc',R[0]);$('fcT').textContent=R[1];$('fcTm').textContent='⏱ '+fT(sn.time)+' · '+Math.round(sn.v)+' km/h';
+  var g=sn.st-sn.time;$('fcL1').innerHTML=distN(sn.dist)+' · <b>'+esc(sn.bn)+'</b>'+(isFinite(sn.st)?' · stock '+fT(sn.st)+' (<b>'+(g>=0?'−':'+')+Math.abs(g).toFixed(2)+' s</b>)':'');
+  $('fcL2').innerHTML=sn.rn&&isFinite(sn.rt)?esc(sn.rn)+': <b>'+fT(sn.rt)+'</b>':'';
+  var rk=$('fcRk');rk.style.display='none';rk.textContent='';
+  var sb=$('fcShare');sb.disabled=false;sb.classList.remove('done');sb.textContent='📣 I-share sa GC';var info=null;sb.onclick=function(){doShare(sn,info,sb);};
+  fc.classList.remove('show');void fc.offsetWidth;fc.classList.add('show');
+  if(sn.res==='win')confetti();
+  if(!isFinite(sn.st)||!isFinite(sn.time))return;
+  var p={uid:uid(),name:myName(),bike:sn.bike,dist:sn.dist,mode:sn.mode,time:sn.time,st:sn.st,v:sn.v,res:sn.res,rn:sn.rn,rt:isFinite(sn.rt)?sn.rt:0,s:sn.s};
+  rk.style.display='';rk.textContent='💾 Sine-save sa Results…';
+  post('/tune/submit',p).then(function(j){
+   if(j&&j.ok){info={rank:j.rank,total:j.total};rk.textContent=(j.pb?'🎉 Bagong personal best! ':'')+'🏅 Rank #'+j.rank+' sa '+j.total+' rider'+(j.total>1?'s':'')+' · '+bn(sn.bike)+' · '+distN(sn.dist);if(j.pb&&sn.res!=='win')confetti();load();}
+   else if(j&&j._s===400&&j.err==='implausible'){rk.textContent='⚠️ Hindi na-save: kakaiba ang oras kumpara sa stock.';}
+   else if(j&&j._s===429){rk.textContent='⏳ Sobrang bilis ng sunod-sunod na race. Hindi na-save ang isang ito.';}
+   else throw 0;
+  }).catch(function(){queue(p);rk.textContent='📶 Walang koneksyon. Ise-save ito kapag may signal.';});
+ };
+ /* ----- start-up ----- */
+ document.documentElement.classList.add('js-rv');
+ (function(){var els=[].slice.call(document.querySelectorAll('.card,.sub,.kfoot'));
+  if(!('IntersectionObserver' in window)||reduce){els.forEach(function(e){e.classList.add('in');});return;}
+  var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}});},{threshold:.04,rootMargin:'0px 0px -4% 0px'});
+  els.forEach(function(e,i){e.style.setProperty('--d',Math.min(i,4)*70+'ms');io.observe(e);});
+  setTimeout(function(){els.forEach(function(e){e.classList.add('in');});},2500);})();
+ bikes();uid();flush();load();
+ setInterval(function(){if(document.visibilityState==='visible'&&!open)load();},45000);
+ window.addEventListener('online',function(){flush();load();});
+})();
+</script>
+<script>
+(function(){
+ var fab=document.getElementById('setupFab'),card=document.getElementById('setupCard'),back=document.getElementById('setupBack'),ok=document.getElementById('setupOk');
+ if(!fab||!card)return;
+ function open(){card.classList.add('open');card.setAttribute('aria-hidden','false');fab.setAttribute('aria-expanded','true');if(back){back.hidden=false;requestAnimationFrame(function(){back.classList.add('on');});}if(ok)ok.focus();}
+ function shut(){card.classList.remove('open');card.setAttribute('aria-hidden','true');fab.setAttribute('aria-expanded','false');if(back){back.classList.remove('on');setTimeout(function(){back.hidden=true;},200);}fab.focus();}
+ fab.addEventListener('click',open);
+ if(ok)ok.addEventListener('click',shut);
+ if(back)back.addEventListener('click',shut);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&card.classList.contains('open'))shut();});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+/* Y-SprintCom enhancements: recent rooms, mic check, unread badge polish,
+   SW/offline banners, empty states, accessibility + mobile tuning.
+   Loaded separately (defer / ?v= immutable cache) so the main inline
+   bundle and the Android WebView hooks (#room, #talk) stay untouched. */
+
+/* ---------- recent rooms (quick rejoin chips) ---------- */
+.recentWrap{margin:10px 2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.recentWrap[hidden]{display:none!important}
+.recentLabel{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9fb0e8;margin-right:2px}
+.recentChip{appearance:none;border:1px solid #ffffff2e;background:#ffffff14;color:#eaf0ff;
+  border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;
+  min-height:36px;max-width:100%;text-align:left}
+.recentChip small{display:block;font-size:11px;font-weight:500;color:#aebfff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.recentChip:hover,.recentChip:focus-visible{background:#ffffff26;border-color:#ffffff55}
+.recentChip:active{transform:translateY(1px)}
+.recentClear{appearance:none;border:0;background:none;color:#9fb0e8;font-size:12px;text-decoration:underline;cursor:pointer;padding:6px 4px;min-height:36px}
+html[data-theme="light"] .recentLabel{color:#3d4a7a}
+html[data-theme="light"] .recentChip{background:#0b3dd60f;border-color:#0b3dd633;color:#10205c}
+html[data-theme="light"] .recentChip small{color:#42538f}
+html[data-theme="light"] .recentClear{color:#3d4a7a}
+html[data-theme="light"] .jh{color:#3d4a7a}
+html[data-theme="light"] .jh b{color:#10205c}
+
+/* ---------- mic check row ---------- */
+.micRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.micTestBtn{appearance:none;border:1px solid #ffffff2e;background:#ffffff14;color:#eaf0ff;border-radius:11px;
+  padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}
+.micTestBtn:hover,.micTestBtn:focus-visible{background:#ffffff26}
+.micTestBtn:disabled{opacity:.6;cursor:wait}
+.micTestMsg{font-size:13px;color:#aebfff;flex:1;min-width:120px}
+.micTestMsg.ok{color:#3ddc84}
+.micTestMsg.bad{color:#ff7a8a}
+.micMeter{flex:1 1 90px;height:10px;border-radius:999px;background:#ffffff1f;overflow:hidden;min-width:80px}
+.micMeter[hidden]{display:none!important}
+.micMeter i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#2fd27a,#ffb020 70%,#e8112d);transition:width .08s linear}
+html[data-theme="light"] .micTestBtn{background:#0b3dd60f;border-color:#0b3dd633;color:#10205c}
+html[data-theme="light"] .micTestMsg{color:#3d4a7a}
+html[data-theme="light"] .micTestMsg.ok{color:#0c7a3e}
+html[data-theme="light"] .micTestMsg.bad{color:#b00020}
+html[data-theme="light"] .micMeter{background:#0b3dd61a}
+
+/* join error: hide when empty, readable alert when present */
+#err:empty{display:none}
+#err:not(:empty){margin-top:12px;padding:11px 13px;border-radius:11px;background:#e8112d26;border:1px solid #e8112d66;color:#ffd7dd;font-size:14px;line-height:1.45}
+html[data-theme="light"] #err:not(:empty){background:#e8112d14;color:#8f0018;border-color:#e8112d55}
+
+/* ---------- unread chat badge polish ---------- */
+.bdg.on{animation:enhBadgePulse 1.6s ease-in-out infinite}
+@keyframes enhBadgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.bdg.on{animation:none}}
+
+/* ---------- SW update + offline banners ---------- */
+.enhBanner{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:1400;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;
+  background:#0b1e57f2;color:#eaf0ff;border:1px solid #ffffff33;box-shadow:0 14px 36px #0009;font-size:14px;line-height:1.4}
+.enhBanner[hidden]{display:none!important}
+.enhBanner b{font-size:14px}
+.enhBanner span{flex:1;min-width:160px;color:#b9c8ff}
+.enhBanner button{appearance:none;border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}
+.enhBanner .enhPrimary{background:linear-gradient(135deg,#e8112d,#ff4b63);color:#fff}
+.enhBanner .enhGhost{background:#ffffff1c;color:#eaf0ff;border:1px solid #ffffff33}
+.enhBanner.offline{background:#3d0a14f2;border-color:#e8112d88}
+.enhBanner.offline span{color:#ffb3bc}
+html[data-theme="light"] .enhBanner{background:#fffffffa;color:#10205c;border-color:#0b3dd633}
+html[data-theme="light"] .enhBanner span{color:#3d4a7a}
+html[data-theme="light"] .enhBanner .enhGhost{background:#0b3dd60f;color:#10205c;border-color:#0b3dd633}
+html[data-theme="light"] .enhBanner.offline{background:#fff1f3fa;border-color:#e8112d66}
+html[data-theme="light"] .enhBanner.offline span{color:#8f0018}
+
+/* ---------- empty / loading states ---------- */
+.enh-empty{margin:22px auto;max-width:320px;text-align:center;padding:20px 18px;border-radius:16px;
+  background:#ffffff10;border:1px dashed #ffffff33;color:#b9c8ff;font-size:14px;line-height:1.55}
+.enh-empty b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
+html[data-theme="light"] .enh-empty{background:#0b3dd608;border-color:#0b3dd644;color:#3d4a7a}
+html[data-theme="light"] .enh-empty b{color:#10205c}
+#gml:empty::after{content:"Loading messages…";display:block;text-align:center;color:#9fb0e8;font-size:14px;padding:26px 12px}
+html[data-theme="light"] #gml:empty::after{color:#3d4a7a}
+
+/* ---------- accessibility: stronger focus, targets ---------- */
+:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:6px}
+html[data-theme="light"] :focus-visible{outline-color:#0b3dd6}
+button,a,input,select,textarea{min-height:0}
+.nav button,.recentChip,.micTestBtn{min-height:44px}
+@media (prefers-reduced-motion:reduce){
+  .bdg.on{animation:none!important}
+  .recentChip:active{transform:none}
+}
+
+/* ---------- mobile tuning ---------- */
+@media (max-width:520px){
+  /* maximize the join card on small phones: near edge-to-edge */
+  #join{padding-left:6px!important;padding-right:6px!important;overflow-x:hidden}
+  #join .card{width:100%!important;max-width:none!important;min-width:0!important;flex-shrink:0!important;margin-left:0!important;margin-right:0!important;padding:14px 12px 12px!important;border-radius:16px!important}
+  #join .card>*{min-width:0}
+  #join .head{flex-wrap:wrap;min-width:0}
+  #join .head>div{min-width:0}
+  #join .head h1{white-space:normal}
+  .v26-hero{flex-wrap:wrap;min-width:0;gap:6px}
+  .v26-kicker{min-width:0;font-size:10px;letter-spacing:.02em;white-space:normal;line-height:1.3}
+  .v26-actions{flex:0 1 auto;min-width:0;flex-wrap:wrap;gap:6px}
+  .v26-version{font-size:10px;padding:5px 8px;white-space:nowrap}
+  #join .dlrow{width:auto!important;min-width:0;padding:8px 10px}
+  #join .spons{margin:2px 0 0}
+  #join .spons p{margin:0 0 2px;font-size:9px}
+  #join .jh{margin-top:4px;font-size:11px}
+  #join .opts button,#join .opts .dlrow{padding-top:9px;padding-bottom:9px}
+  #join .nrow{min-width:0}
+  #join .nrow .tgsel{flex:0 1 96px;width:auto;min-width:64px}
+  #join .nrow .nmw{flex:1 1 0;min-width:0}
+  #join .sp3,#join .sp{min-width:0}
+  #join .sp img{max-width:100%;height:auto}
+  #join .card input,#join .card select{max-width:100%;min-width:0}
+  #join .head svg{width:40px;height:40px}
+  #join .head h1{font-size:21px}
+  .nrow{gap:8px}
+  .rmrow input,.nrow input,.nrow select{font-size:16px} /* >=16px stops iOS input zoom */
+  #join .btn.go{min-height:52px}
+  .recentChip small{max-width:140px}
+  .micRow{gap:8px}
+  .micTestMsg{flex-basis:100%}
+  .enhBanner{left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:11px 12px}
+  .enhBanner button{min-height:44px;flex:1}
+  .enhBanner span{flex-basis:100%}
+}
+@media (max-width:380px){
+  #join{padding-left:4px!important;padding-right:4px!important}
+  #join .card{padding:12px 10px 10px!important;border-radius:14px!important}
+  .v26-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .v26-feature{padding:8px 4px}
+}
+@media (max-width:360px){
+  #join .card{padding:12px 9px 9px!important}
+  .nrow{flex-wrap:wrap}
+  .nrow .tgsel{flex:0 0 92px}
+  .nrow .nmw{flex:1 1 150px}
+}
+
+/* ---------- fit the whole join card on one screen (no scroll) ---------- */
+@media (max-width:520px){
+  #join{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+  #join .card{margin-top:0!important;padding:12px 12px 10px!important}
+  #join .head svg{width:36px;height:36px}
+  #join .head h1{font-size:20px}
+  #join .head p{font-size:12px}
+  #join .spons{margin:4px 0 0}
+  #join .sp{height:38px;padding:5px 7px}
+  .v26-hero{margin:8px 0 6px}
+  .v26-features{margin-bottom:8px}
+  .v26-feature{padding:7px 3px 6px;gap:3px}
+  .v26-ico{width:26px;height:26px;font-size:14px;border-radius:8px}
+  #join .me-prev{margin:6px 0 0;padding:6px 10px;gap:10px}
+  #join .pv{width:56px;height:56px;flex:0 0 auto}
+  #join .card label{margin:8px 0 4px}
+  #join .card input,#join .tgsel{min-height:44px;padding-top:9px;padding-bottom:9px}
+  #join .btn.go{margin-top:10px;padding:12px}
+  #join .opts{padding-top:6px}
+  #join .rdrow{margin-top:8px;padding:10px 12px}
+  .micRow{margin-top:8px}
+  .dlrow{min-height:40px;padding:9px 6px;margin-top:8px}
+}
+@media (max-width:520px) and (max-height:740px){
+  /* short portrait phones: drop the feature tiles, shrink the rest */
+  .v26-features{display:none!important}
+  #rpv{display:none!important}
+  #join .spons p{display:none}
+  #join .sp{height:26px;padding:4px 6px}
+  #join .sp img{height:20px;width:auto;max-width:92%;object-fit:contain}
+  #join .pv{width:40px;height:40px}
+  #join .btn.go{min-height:48px;padding:11px}
+  .micTestBtn{min-height:40px}
+  .dlrow{min-height:38px;padding:8px 6px}
+  #join .card label{margin:6px 0 3px;font-size:11px}
+  #join .me-prev{margin-top:4px}
+  .micTestMsg{flex-basis:auto}
+  #join .card input,#join .tgsel{padding-top:8px;padding-bottom:8px}
+  #inst{display:none!important}
+  #lfs{margin-top:4px}
+  #lfs .lfb{min-height:40px;padding:8px 6px}
+  #locConsent label{margin:5px 0 3px!important;font-size:12px}
+}
+@media (max-width:520px) and (max-height:600px){
+  /* very short screens: decorative blocks go too so the form always fits */
+  #join .spons,.v26-hero,.recentWrap,#join .me-prev,#join .jh,#rpv,#rcnt{display:none!important}
+  #join .card input,#join .tgsel{min-height:40px;padding-top:7px;padding-bottom:7px}
+  .micTestBtn{min-height:38px}
+  #join .btn.go{min-height:46px;padding:10px}
+  #lfs .lfb{min-height:38px;padding:7px 6px}
+  #join .head svg{width:28px;height:28px}
+  #join .head h1{font-size:18px}
+  #join .card{padding-bottom:6px!important}
+  .micRow{margin-top:4px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #join .spons,.v26-features,.v26-hero,#join .me-prev,#rpv{display:none!important}
+  #join .pv{width:36px;height:36px}
+  #pvt{display:none}
+}
+
+/* ---- scrollbars everywhere: slim, rounded, themed ---- */
+html{scroll-behavior:smooth}
+*{scrollbar-width:thin;scrollbar-color:rgba(122,162,255,.55) transparent}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7aa2ff,#2f6bff);background-clip:padding-box;border:2px solid transparent;border-radius:99px}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#a8c2ff,#3b82f6);background-clip:padding-box;border:2px solid transparent}
+*::-webkit-scrollbar-corner{background:transparent}
+.screen{scroll-behavior:smooth}
+#gml,.gl{scroll-behavior:auto!important}
+html[data-theme="light"] *{scrollbar-color:rgba(11,61,214,.45) transparent}
+html[data-theme="light"] *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7aa2ff,#0b3dd6);background-clip:padding-box;border:2px solid transparent}
+
+/* ---- theme-aware polish: selection, smoothing, scrollbars follow site colors ---- */
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--pr,#e8112d);color:#fff}
+*{scrollbar-color:var(--pr,#7aa2ff) transparent}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--pb,#7aa2ff),var(--pr,#2f6bff));background-clip:padding-box;border:2px solid transparent}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--pb,#a8c2ff),var(--pr,#3b82f6));background-clip:padding-box;border:2px solid transparent}
+html[data-theme="light"] *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--pb,#7aa2ff),var(--pr,#0b3dd6));background-clip:padding-box;border:2px solid transparent}
+h1,h2,h3{text-wrap:balance}
+
+
+/* ---- compact join card on phones (slightly smaller, still one screen) ---- */
+@media (max-width:520px){
+  /* give the card real side gutters instead of full-bleed */
+  #join{padding-left:14px!important;padding-right:14px!important}
+  #join .card{
+    width:100%!important;max-width:400px!important;min-width:0!important;flex-shrink:0!important;
+    margin:0 auto!important;padding:13px 13px 11px!important;border-radius:18px!important;
+  }
+  #join .card>*{min-width:0}
+  #join .head{gap:9px}
+  #join .head svg{width:32px;height:32px}
+  #join .head h1{font-size:19px;line-height:1.12}
+  #join .head p{font-size:11px;margin-top:1px}
+
+  #join .spons{margin:5px 0 0}
+  #join .spons p{font-size:8px;letter-spacing:.06em}
+  #join .sp{height:30px;padding:4px 6px}
+  #join .sp img{height:22px;width:auto;max-width:90%;object-fit:contain}
+
+  .v26-hero{margin:6px 0 4px}
+  .v26-features{margin-bottom:5px;gap:5px}
+  .v26-feature{padding:6px 2px 5px;gap:2px;border-radius:9px}
+  .v26-feature b{font-size:10.5px}
+  .v26-feature small{font-size:9px}
+  .v26-ico{width:23px;height:23px;font-size:12px;border-radius:7px}
+
+  #join .me-prev{margin:5px 0 0;padding:5px 9px;gap:9px;border-radius:12px}
+  #join .pv{width:42px;height:42px}
+  #pvt{font-size:10.5px;line-height:1.3}
+
+  #join .card label{margin:7px 0 3px;font-size:10.5px}
+  #join .card input,#join .tgsel{min-height:42px;padding-top:8px;padding-bottom:8px}
+  .nrow{gap:7px}
+
+  #join .jh{font-size:10.5px;line-height:1.35;margin-top:4px}
+  #join .btn.go{min-height:48px;margin-top:9px;padding:11px;font-size:15px;border-radius:12px}
+  .micRow{margin-top:7px;gap:7px}
+  .micTestBtn{min-height:36px;padding:7px 10px;font-size:12px}
+  #join .rdrow{margin-top:7px;padding:8px 10px;border-radius:12px}
+  #rdl{font-size:12.5px}
+  #rds{font-size:9.5px}
+  #join .err:not(:empty){margin-top:8px;padding:9px 11px;font-size:12.5px}
+  .recentWrap{margin-top:6px}
+  .recentChip{font-size:12px;padding:6px 10px}
+}
+@media (max-width:360px){
+  #join{padding-left:10px!important;padding-right:10px!important}
+  #join .card{padding:12px 11px 10px!important;border-radius:16px!important}
+  #join .head h1{font-size:18px}
+}
+
+/* ---------- motion layer (HR-style polish) ---------- */
+@keyframes enhRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes enhPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+@keyframes enhShake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes enhRipple{to{transform:scale(3.4);opacity:0}}
+/* join card content rises in, staggered like the HR dashboard */
+#join .card>*{animation:enhRise .55s cubic-bezier(.2,.8,.2,1) both}
+#join .card>*:nth-child(2){animation-delay:.04s}
+#join .card>*:nth-child(3){animation-delay:.08s}
+#join .card>*:nth-child(4){animation-delay:.12s}
+#join .card>*:nth-child(5){animation-delay:.16s}
+#join .card>*:nth-child(n+6){animation-delay:.2s}
+/* overlays and dashboard cards pop in */
+.adb,.tm-card{animation:enhPop .3s ease both}
+/* error messages shake, invalid fields glow red */
+#err:not(:empty){animation:enhShake .38s}
+input:user-invalid,select:user-invalid,textarea:user-invalid{border-color:#ff6b7d!important;box-shadow:0 0 0 3px #ff6b7d33!important;animation:enhShake .38s}
+/* buttons: press feel + smooth transitions everywhere */
+button,.btn,.lfb,.lfi,.rdrow,.chip,.nav button,.mini{-webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease,box-shadow .2s ease,background .2s ease,color .2s ease,border-color .2s ease,filter .2s ease}
+button:active,.btn:active,.lfb:active,.lfi:active,.rdrow:active,.nav button:active,.mini:active{transform:scale(.97)}
+/* tiles lift on hover (desktop / mouse only) */
+.v26-feature,.rdrow,.tm-card{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+@media (hover:hover){
+  .v26-feature:hover,.rdrow:hover,.tm-card:hover{transform:translateY(-2px)}
+}
+/* focus lift on the join fields */
+#join .card input:focus,#join .tgsel:focus{transform:translateY(-1px)}
+/* click ripple (span is added by enhance.js) */
+.enhRipple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:enhRipple .6s ease-out;pointer-events:none}
+html[data-theme=light] .enhRipple{background:rgba(11,61,214,.18)}
+@media (prefers-reduced-motion:reduce){
+  #join .card>*,.adb,.tm-card{animation:none!important}
+  .enhRipple{display:none}
+  button:active,.btn:active,.lfb:active,.lfi:active,.rdrow:active,.nav button:active,.mini:active{transform:none}
+}

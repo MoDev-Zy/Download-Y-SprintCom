@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offline Mode (v1.6): the LAN server of the host phone can be plain http (127.0.0.1:3000 or a hotspot address),
+     so cleartext is allowed in general. The online website stays HTTPS-only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">y-sprintcom.onrender.com</domain>
+    </domain-config>
+</network-security-config>
