@@ -196,26 +196,19 @@ button,a,input,select,textarea{min-height:0}
   #pvt{display:none}
 }
 
-/* ---- scrollbars everywhere: slim, rounded, themed ---- */
+/* ---- no visible scrollbars anywhere (scrolling still works) ---- */
 html{scroll-behavior:smooth}
-*{scrollbar-width:thin;scrollbar-color:rgba(122,162,255,.55) transparent}
-*::-webkit-scrollbar{width:9px;height:9px}
-*::-webkit-scrollbar-track{background:transparent}
-*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7aa2ff,#2f6bff);background-clip:padding-box;border:2px solid transparent;border-radius:99px}
-*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#a8c2ff,#3b82f6);background-clip:padding-box;border:2px solid transparent}
-*::-webkit-scrollbar-corner{background:transparent}
-.screen{scroll-behavior:smooth}
-#gml,.gl{scroll-behavior:auto!important}
-html[data-theme="light"] *{scrollbar-color:rgba(11,61,214,.45) transparent}
-html[data-theme="light"] *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7aa2ff,#0b3dd6);background-clip:padding-box;border:2px solid transparent}
-
-/* ---- theme-aware polish: selection, smoothing, scrollbars follow site colors ---- */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{width:0;height:0;display:none}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-corner{display:none;background:transparent}
 body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 ::selection{background:var(--pr,#e8112d);color:#fff}
-*{scrollbar-color:var(--pr,#7aa2ff) transparent}
-*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--pb,#7aa2ff),var(--pr,#2f6bff));background-clip:padding-box;border:2px solid transparent}
-*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--pb,#a8c2ff),var(--pr,#3b82f6));background-clip:padding-box;border:2px solid transparent}
-html[data-theme="light"] *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--pb,#7aa2ff),var(--pr,#0b3dd6));background-clip:padding-box;border:2px solid transparent}
+.screen{scroll-behavior:smooth}
+#gml,.gl{scroll-behavior:auto!important}
+
+/* ---- no visible scrollbars (scroll still works) ---- */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{width:0;height:0;display:none}
 h1,h2,h3{text-wrap:balance}
 
 
