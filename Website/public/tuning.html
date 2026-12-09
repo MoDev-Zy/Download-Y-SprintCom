@@ -2116,5 +2116,50 @@ bw.addEventListener('change',function(){try{localStorage.setItem('sprint_tune_bi
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&card.classList.contains('open'))shut();});
 })();
 </script>
+<style>
+.fwPick{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.fwPickBox{width:min(480px,100%);max-height:72vh;display:flex;flex-direction:column;box-sizing:border-box;background:var(--card,#fff);color:var(--ink,#0a1a3a);border-radius:20px 20px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+.fwPickT{font-weight:700;padding:2px 8px 10px;opacity:.85}
+.fwPickL{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px}
+.fwPickL button{flex:none;text-align:left;min-height:46px;padding:10px 14px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.fwPickL button:active{background:var(--disc,#dfe7f5)}
+.fwPickL button.on{background:var(--blu,#0033a0);color:#fff;font-weight:700}
+</style>
+<script>
+/* Chat-head floating window: Android overlay windows cannot open the native <select> popup, so the app's parent page
+   marks html.fw and we show our own in-page list here (same as enhance.js on the main page). */
+(function(){try{
+  var pick=null,st=null;
+  function fw(){try{return window.parent!==window&&parent.document.documentElement.classList.contains('fw')}catch(e){return false}}
+  function close(){if(pick){pick.remove();pick=null}}
+  function selOf(e){var s=e.target&&e.target.closest?e.target.closest('select'):null;return s&&!s.disabled&&!s.multiple&&fw()?s:null}
+  function open(sel){
+    close();
+    var w=document.createElement('div');w.className='fwPick';
+    var b=document.createElement('div');b.className='fwPickBox';
+    var t=document.createElement('div');t.className='fwPickT';
+    t.textContent=sel.getAttribute('aria-label')||(sel.labels&&sel.labels[0]&&sel.labels[0].textContent)||'Choose';
+    var l=document.createElement('div');l.className='fwPickL';var cur=null;
+    Array.prototype.forEach.call(sel.options,function(o,i){
+      var x=document.createElement('button');x.type='button';x.textContent=o.textContent;if(o.disabled)x.disabled=true;
+      if(i===sel.selectedIndex){x.className='on';cur=x}
+      x.addEventListener('click',function(){sel.selectedIndex=i;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));close()});
+      l.appendChild(x)});
+    b.appendChild(t);b.appendChild(l);w.appendChild(b);
+    w.addEventListener('click',function(e){if(e.target===w)close()});
+    document.body.appendChild(w);pick=w;
+    if(cur)l.scrollTop=Math.max(0,cur.offsetTop-l.clientHeight/2+cur.offsetHeight/2);
+  }
+  document.addEventListener('touchstart',function(e){var s=selOf(e),t=e.touches&&e.touches[0];st=s&&t?{x:t.clientX,y:t.clientY}:null},{capture:true,passive:true});
+  document.addEventListener('touchend',function(e){
+    var s=selOf(e),t=e.changedTouches&&e.changedTouches[0];
+    if(!s||!st||!t||!e.cancelable){st=null;return}
+    var mv=Math.abs(t.clientX-st.x)>10||Math.abs(t.clientY-st.y)>10;st=null;if(mv)return;
+    e.preventDefault();open(s)},{capture:true,passive:false});
+  function mouse(e){var s=selOf(e);if(!s)return;e.preventDefault();e.stopPropagation();if(e.type==='click')open(s)}
+  document.addEventListener('mousedown',mouse,true);document.addEventListener('click',mouse,true);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pick)close()},true);
+}catch(e){}})();
+</script>
 </body>
 </html>

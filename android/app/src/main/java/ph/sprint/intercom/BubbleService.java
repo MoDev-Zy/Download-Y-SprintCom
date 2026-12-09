@@ -55,7 +55,10 @@ import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.WebView;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -138,6 +141,19 @@ public class BubbleService extends Service {
             if (s.hostAttached && !s.winOn)   // the page is already parked (app was running): open the window now
                 s.h.postDelayed(() -> { if (s.attached && s.hostAttached && !s.winOn) { s.pendingWin = false; s.expandWin(); } }, 150);
         });
+    }
+
+    // alert() / confirm() / prompt() of the page. Inside the floating window the page lives in an overlay window, where the
+    // WebView's default dialog cannot open (no Activity token) and confirm() would silently answer "cancel".
+    // Returns true when handled here; false = the Activity shows the normal dialog.
+    static boolean jsDialog(final String msg, final String def, final boolean confirm, final boolean prompt, final JsResult r) {
+        final BubbleService s = inst;
+        if (s == null || !s.hostAttached || MainActivity.web == null || MainActivity.web.getParent() != s.host) return false;
+        s.h.post(() -> {
+            if (s.winOn) s.showJs(msg, def, confirm, prompt, r);
+            else { try { r.cancel(); } catch (Exception e) { } }   // folded: nobody can answer
+        });
+        return true;
     }
 
     static void show(final boolean on) {
@@ -454,6 +470,7 @@ public class BubbleService extends Service {
 
     private void unparkWeb() {
         if (host == null) return;
+        finishJs(false, null);
         pendingWin = false;
         winOn = false;
         removeMenu();
@@ -644,6 +661,7 @@ public class BubbleService extends Service {
     private void collapseWin() { collapseWin(true); }
 
     private void collapseWin(boolean returnHead) {
+        finishJs(false, null);
         boolean was = winOn;
         winOn = false;
         winClosedAt = SystemClock.uptimeMillis();
@@ -685,6 +703,89 @@ public class BubbleService extends Service {
     }
 
     // ---------- dropdown menu of the floating window ----------
+    private FrameLayout jsView;          // in-window dialog for alert / confirm / prompt
+    private JsResult jsRes;
+
+    private void finishJs(boolean ok, String text) {
+        final FrameLayout v = jsView;
+        final JsResult r = jsRes;
+        jsView = null;
+        jsRes = null;
+        if (v != null) { try { host.removeView(v); } catch (Exception e) { } }
+        if (r == null) return;
+        try {
+            if (r instanceof JsPromptResult) { if (ok) ((JsPromptResult) r).confirm(text == null ? "" : text); else r.cancel(); }
+            else if (ok) r.confirm(); else r.cancel();
+        } catch (Exception e) { }
+    }
+
+    private TextView jsButton(String label, boolean primary, View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(15);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(Color.WHITE);
+        t.setPadding(dp(18), 0, dp(18), 0);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(primary ? 0xFF2557FF : 0x33FFFFFF);
+        t.setBackground(g);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private void showJs(String msg, String def, boolean confirm, boolean prompt, JsResult r) {
+        if (host == null || !winOn) { try { r.cancel(); } catch (Exception e) { } return; }
+        finishJs(false, null);                                    // a dialog is already open: cancel it
+        jsRes = r;
+        final FrameLayout scrim = new FrameLayout(this);
+        scrim.setBackgroundColor(0x99000000);
+        scrim.setClickable(true);                                 // swallow taps behind the dialog
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(20), dp(18), dp(20), dp(16));
+        GradientDrawable cb = new GradientDrawable();
+        cb.setColor(0xFF0F1A4A);
+        cb.setCornerRadius(dp(18));
+        cb.setStroke(dp(1), 0x33FFFFFF);
+        card.setBackground(cb);
+        card.setElevation(dp(10));
+        TextView tv = new TextView(this);
+        tv.setText(msg == null ? "" : msg);
+        tv.setTextSize(15);
+        tv.setTextColor(Color.WHITE);
+        card.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final EditText et;
+        if (prompt) {
+            et = new EditText(this);
+            et.setText(def == null ? "" : def);
+            et.setSingleLine(true);
+            et.setTextColor(Color.WHITE);
+            et.setTextSize(15);
+            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ep.topMargin = dp(12);
+            card.addView(et, ep);
+            et.requestFocus();
+        } else et = null;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
+        bp.leftMargin = dp(8);
+        if (confirm || prompt) row.addView(jsButton("Cancel", false, v -> finishJs(false, null)), bp);
+        row.addView(jsButton("OK", true, v -> finishJs(true, et != null ? et.getText().toString() : null)), bp);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = dp(16);
+        card.addView(row, rp);
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        cp.leftMargin = dp(20);
+        cp.rightMargin = dp(20);
+        scrim.addView(card, cp);
+        host.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        jsView = scrim;
+    }
+
     private void toggleMenu() { if (menuView != null) closeMenu(); else openMenu(); }
 
     private LinearLayout menuItem(String icon, String label, int color, View.OnClickListener l) {

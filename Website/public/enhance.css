@@ -406,3 +406,69 @@ html.fw *,html.fw *::before,html.fw *::after{-webkit-backdrop-filter:none!import
 .fwPickL button{flex:none;text-align:left;min-height:46px;padding:10px 14px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
 .fwPickL button:active{background:rgba(127,127,127,.2)}
 .fwPickL button.on{background:#2557ff;color:#fff;font-weight:700}
+
+/* v1.0.22: date/time + color pickers for the floating window */
+.fwPickA{display:flex;justify-content:flex-end;gap:8px;padding-top:12px}
+.fwPickA button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:rgba(127,127,127,.22);color:inherit;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.fwPickA button.pri{background:#2557ff;color:#fff}
+.fwDT,.fwCP{overflow-y:auto}
+.fwNav{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px}
+.fwNav b{font-size:16px}
+.fwNav button.nv{width:44px;height:40px;border:0;border-radius:12px;background:rgba(127,127,127,.22);color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.fwCal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.fwCal i{font-style:normal;font-size:12px;opacity:.6;padding:4px 0}
+.fwCal span{display:block}
+.fwCal button{height:38px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.fwCal button.td{box-shadow:inset 0 0 0 1.5px #2557ff}
+.fwCal button.on{background:#2557ff;color:#fff;font-weight:700}
+.fwCal button:disabled{opacity:.3}
+.fwTime{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:start;padding-top:10px}
+.fwTl{align-self:center;font-weight:700;opacity:.85;padding-right:4px}
+.fwCol{max-height:126px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;border-radius:12px;background:rgba(127,127,127,.12);padding:3px}
+.fwCol button{flex:none;height:38px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.fwCol button.on{background:#2557ff;color:#fff;font-weight:700}
+.fwHexRow{display:flex;align-items:center;gap:10px;padding-bottom:10px}
+.fwPv{width:44px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.5);flex:none}
+.fwHex{flex:1;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1.5px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;text-transform:lowercase}
+.fwSw{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.fwSw button{aspect-ratio:1;border-radius:50%;border:2px solid rgba(127,127,127,.35);padding:0;cursor:pointer;touch-action:manipulation}
+.fwSw button.on{border-color:#2557ff;box-shadow:0 0 0 3px rgba(37,87,255,.45)}
+
+/* v1.0.23: recent rooms under the room code + show/hide password */
+.rrw{margin:10px 2px 0}
+.rrh{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75;margin-bottom:6px}
+.rrh button{border:0;background:transparent;color:inherit;font:inherit;text-transform:none;letter-spacing:0;text-decoration:underline;cursor:pointer;padding:4px 2px;touch-action:manipulation}
+.rrl{display:flex;flex-wrap:wrap;gap:6px}
+.rrc{display:inline-flex;align-items:stretch;border-radius:999px;background:rgba(127,127,127,.16);border:1px solid rgba(127,127,127,.28);overflow:hidden;max-width:100%}
+.rrb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 6px 0 12px;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;letter-spacing:.03em;cursor:pointer;touch-action:manipulation;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrk{font-style:normal;font-size:12px}
+.rrx{width:30px;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;opacity:.6;cursor:pointer;touch-action:manipulation}
+.rrb:active,.rrx:active{background:rgba(127,127,127,.25)}
+.rpw{position:relative;display:block}
+.rpw .rpi{padding-right:48px!important}
+.rpeye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:inherit;opacity:.7;cursor:pointer;touch-action:manipulation}
+.rpeye[aria-pressed=true]{opacity:1;color:#2557ff}
+.rgb .rpw{display:block;margin:0 20px}
+.rgb .rpw .rpi{width:100%;margin:0}
+
+/* v1.0.24: "Save password" checkbox */
+.rps{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:14px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.rps input{width:20px;height:20px;margin:0;flex:none;accent-color:#2557ff;cursor:pointer}
+
+/* ===== v1.0.25: tidier rider details, group-ride destination X ===== */
+.rl .rr{align-items:center!important;gap:7px!important;padding:4px 6px!important}
+.rl .rr-t b{font-size:12.5px!important;font-weight:800!important;line-height:1.2!important}
+.rl .rr-t span{display:flex!important;align-items:center!important;gap:4px!important;margin-top:2px;font-size:11px!important;font-weight:600;color:var(--sub);white-space:nowrap}
+.rl .rr-t em.sv{font-size:14px!important;font-weight:800;min-width:1.4ch;font-variant-numeric:tabular-nums}
+.rl .rr-t em.dv{margin-left:auto;padding:1px 7px;border-radius:99px;background:#0a3fd014;color:var(--ink);font-size:10.5px!important;font-weight:700;white-space:nowrap}
+.rl .rr.me .rr-t em.dv{background:#e8112d1a}
+.rl .rr.off .rr-t span{font-style:italic;font-weight:500}
+.rl .rr[data-role=leader] .rr-t b::before{content:"\1F451\00a0"}
+.rl .rr[data-role=sweeper] .rr-t b::before{content:"\1F9F9\00a0"}
+.rl .rr[data-sos] {background:#e8112d22}
+.rl .rr[data-sos] .rr-t b::before{content:"\1F198\00a0"}
+.rl .rr[data-sos] .rr-t b{color:#c00a22}
+
+/* destination pin: visible remove button */
+.dst em .dstx{pointer-events:auto;cursor:pointer;margin:-3px -6px -3px 8px;width:24px;height:24px;border:0;border-radius:50%;background:#fff;color:#c00a22;font:800 17px/24px var(--body);padding:0;vertical-align:middle;box-shadow:0 1px 4px #0005}
+.dst em .dstx:active{transform:scale(.9)}

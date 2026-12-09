@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="/enhance.css?v=1.0.21">
+<link rel="stylesheet" href="/enhance.css?v=1.0.25">
 <style>
 :root{--navy:#06237a;--blue:#0a3fd0;--red:#e8112d;--ink:#050b24;--mute:#b4c1ef;--ok:#2fd27a;--warn:#ffb020;
 --disp:'Barlow Condensed','Arial Narrow',Impact,sans-serif;--body:'Barlow',system-ui,Segoe UI,Roboto,sans-serif}
@@ -1826,7 +1826,7 @@ input,textarea,select{font-size:max(16px,1em)}</style>
 (function(){var o={passive:false},inMap=function(e){return e.target&&e.target.closest&&e.target.closest('#map')};
 ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){if(!inMap(e))e.preventDefault()},o)});
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1&&!inMap(e))e.preventDefault()},o);
-var lt=0;document.addEventListener('touchend',function(e){var t=Date.now();if(t-lt<300&&!inMap(e)&&!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault();lt=t},o);
+var lt=0;document.addEventListener('touchend',function(e){var t=Date.now();if(t-lt<300&&!inMap(e)&&!(e.target.closest&&e.target.closest('input,textarea,.fwPick,.rpo')))e.preventDefault();lt=t},o);
 addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},o);
 addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>-1)e.preventDefault()});
 })();</script>
@@ -1982,6 +1982,7 @@ html.lite .sxb{animation-duration:.6s!important}
     <label for="rm">Room code</label>
     <div class="rmrow"><input type="text" id="rm" maxlength="30" placeholder="e.g. TEAM-RED" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="jhint" required></div>
     <p class="jh" id="jhint">Use the same room code as your group. Letters, numbers, <b>-</b> or <b>_</b>.</p>
+    <div class="rrw" id="rrw" hidden><div class="rrh"><span>Recent rooms</span><button type="button" id="rrclr">Clear</button></div><div class="rrl" id="rrl"></div></div>
     <button class="btn go" type="submit" id="joinBtn">Join voice</button>
     <button type="button" class="rdrow" id="rdOpen"><span class="disc"><svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span><span><span id="rdl">FM &amp; Music</span><small id="rds">Admin only. Tap to unlock</small></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
     <button type="button" class="lk" id="inst" hidden style="display:none;margin:10px auto 0;color:#9fb6ff;background:none;border:0;text-decoration:underline;font-size:14px;cursor:pointer">Install the app on this phone</button><p id="insth" hidden style="display:none;text-align:center;color:#9aa7d8;font-size:13px;margin-top:10px">On iPhone: tap Share, then Add to Home Screen.</p>
@@ -2079,7 +2080,7 @@ html.lite .sxb{animation-duration:.6s!important}
   <div class="mtop"><div class="pill"><i class="dot" id="mdot"></i><span id="mstat">Locating…</span><label class="sw" title="Share my location"><input type="checkbox" id="shr" checked aria-label="Share my location"><b></b></label></div></div>
   <div class="rtb" id="rtb"><svg viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg><div><strong id="rtn"></strong><small id="rti"></small></div><button id="rtg" aria-label="Open in Google Maps"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></button><button id="rtgo">Start</button><button id="rtx" aria-label="Cancel route">&times;</button></div>
   <div class="pcard" id="pcard"><button class="pcx" id="pcx" aria-label="Close">&times;</button><b id="pct"></b><small id="pcs"></small><small id="pcd"></small>
-    <div class="pcb"><button id="pcr" class="p1"><svg viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>Directions</button><button id="pcg">Share to group</button><button id="pcm">Google Maps</button></div></div>
+    <div class="pcb"><button id="pcr" class="p1"><svg viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>Directions</button><button id="pcg">Share to group</button><button id="pce" type="button">📅 New event</button><button id="pcm">Google Maps</button></div></div>
   <div class="sq" id="sq"><div class="sqb"><input id="sqi" type="search" placeholder="Search place or address" autocomplete="off"><button id="sqx" aria-label="Close">&times;</button></div><div id="sqr"></div></div>
   <div class="nvt" id="nvt"><div class="nvm"><div class="nvi"><b id="nva">↑</b><small id="nvd"></small></div><div class="nvst"><big id="nvs"><span class="nvex" id="nvex" style="display:none"></span><span id="nvsn"></span></big><span class="s" id="nvss"></span></div></div><div class="nvl" id="nvl"></div></div>
   <div class="nvc" id="nvc"></div>
@@ -2194,7 +2195,7 @@ function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#floaters').classList.toggle('on',id==='join');
   $('#nav').classList.toggle('on',id==='room'||id==='map'||id==='chat'||id==='tuning');$('#nI').classList.toggle('on',id==='room');$('#nM').classList.toggle('on',id==='map');$('#nC').classList.toggle('on',id==='chat');$('#nT').classList.toggle('on',id==='tuning');
-  if(id==='tuning'){const f=$('#tuneFrame');if(!f.getAttribute('src'))f.src='/tuning.html?v=1.8.12';else try{f.contentWindow.__sprintSync&&f.contentWindow.__sprintSync()}catch(e){}}
+  if(id==='tuning'){const f=$('#tuneFrame');if(!f.getAttribute('src'))f.src='/tuning.html?v=1.8.13';else try{f.contentWindow.__sprintSync&&f.contentWindow.__sprintSync()}catch(e){}}
   $('#lnav').classList.toggle('on',id==='join'||id==='about');$('#nLb').classList.toggle('on',id==='join');$('#nAb').classList.toggle('on',id==='about');if(id==='about'&&window.aboutPlay)aboutPlay();
   chat.screen=id;if(id==='chat'){chat.unread=0;paintBadge();const l=$('#gml');if(l)l.scrollTop=l.scrollHeight}
   if(id==='map'&&initMap()){map.invalidateSize();startGeo();setTimeout(renderRiders,0)}
@@ -2204,6 +2205,33 @@ $('#splash').style.display='flex';
 
 const q=new URLSearchParams(location.search);
 $('#rm').value=q.get('room')||(()=>{try{return localStorage.getItem('sprint_room')||''}catch{return''}})();
+// ---- recent rooms (history): last 8 rooms this rider joined, tap one to fill the room code ----
+// saved room passwords: only the room-bound SHA-256 hash is kept on this device, never the typed password
+const RPV_KEY='sprint_rpv';
+function rpvAll(){try{const o=JSON.parse(localStorage.getItem(RPV_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return{}}}
+function rpvGet(r){const v=rpvAll()[r];return typeof v==='string'&&/^[0-9a-f]{64}$/i.test(v)?v:''}
+function rpvSet(r,hs){const o=rpvAll();delete o[r];o[r]=hs;const k=Object.keys(o);while(k.length>20)delete o[k.shift()];try{localStorage.setItem(RPV_KEY,JSON.stringify(o))}catch{}}
+function rpvDel(r){const o=rpvAll();if(!(r in o))return;delete o[r];try{localStorage.setItem(RPV_KEY,JSON.stringify(o))}catch{}}
+const RR_KEY='sprint_rooms',RR_MAX=8;
+function rrGet(){try{const a=JSON.parse(localStorage.getItem(RR_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.r==='string'&&/^[A-Z0-9_-]{1,30}$/.test(x.r)).slice(0,RR_MAX):[]}catch{return[]}}
+function rrSet(a){try{localStorage.setItem(RR_KEY,JSON.stringify(a.slice(0,RR_MAX)))}catch{}}
+function rememberRoom(r,lk){if(!r)return;const a=rrGet().filter(x=>x.r!==r);a.unshift({r,t:Date.now(),lk:lk?1:0});rrSet(a);rrDraw()}
+function rrAgo(t){const s=Math.max(0,(Date.now()-(+t||0))/1000);if(s<90)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago'}
+function rrDraw(){
+  const w=$('#rrw'),l=$('#rrl');if(!w||!l)return;const a=rrGet();l.textContent='';w.hidden=!a.length;
+  a.forEach(x=>{
+    const c=document.createElement('span');c.className='rrc';
+    const b=document.createElement('button');b.type='button';b.className='rrb';b.title=rrAgo(x.t);
+    b.setAttribute('aria-label','Use room '+x.r+(x.lk?' (password'+(rpvGet(x.r)?' saved':'')+')':''));
+    const sv=!!rpvGet(x.r);if(x.lk||sv){const k=document.createElement('i');k.className='rrk';k.setAttribute('aria-hidden','true');k.textContent=sv?'🔑':'🔒';b.appendChild(k)}
+    b.appendChild(document.createTextNode(x.r));
+    b.onclick=()=>{const rm=$('#rm');rm.value=x.r;rm.dispatchEvent(new Event('input',{bubbles:true}));try{rm.focus({preventScroll:true})}catch{}};
+    const d=document.createElement('button');d.type='button';d.className='rrx';d.setAttribute('aria-label','Remove '+x.r+' from recent rooms');d.textContent='×';
+    d.onclick=e=>{e.stopPropagation();rpvDel(x.r);rrSet(rrGet().filter(y=>y.r!==x.r));rrDraw()};
+    c.appendChild(b);c.appendChild(d);l.appendChild(c)});
+}
+$('#rrclr').onclick=()=>{try{localStorage.removeItem(RPV_KEY)}catch{}rrSet([]);rrDraw()};
+rrDraw();
 // rider number 0001-1000 (next to the name). Name + number = unique rider, and it also decides the avatar everybody sees.
 const TG=$('#tg'),pad4=n=>String(n).padStart(4,'0');
 for(let i=1;i<=1000;i++){const o=document.createElement('option');o.value=o.textContent=pad4(i);TG.appendChild(o)}
@@ -2396,14 +2424,24 @@ TG.addEventListener('change',hideTaken);$('#rm').addEventListener('input',hideTa
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function beat(el){if(calm||!el||!el.animate)return;el.animate([{transform:'scale(2.1)',opacity:1},{transform:'scale(1)',opacity:.6}],{duration:450,easing:'ease-out'})}
 
-let RP='';
+let RP='',rpSave=false;
+const EYE_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+EYE_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a17.7 17.7 0 0 1 4.1-5M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-2.2 3.2M1 1l22 22M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function eyeify(i){          // show / hide button inside a password box
+  if(!i||!i.parentNode)return;
+  const w=document.createElement('span');w.className='rpw';i.parentNode.insertBefore(w,i);w.appendChild(i);
+  const b=document.createElement('button');b.type='button';b.className='rpeye';b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false');b.innerHTML=EYE_ON;
+  b.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-label',show?'Hide password':'Show password');b.setAttribute('aria-pressed',show?'true':'false');b.innerHTML=show?EYE_OFF:EYE_ON;try{i.focus({preventScroll:true})}catch{}};
+  w.appendChild(b);
+}
 function askRoomPw(rm,msg){return new Promise(done=>{
   const o=document.createElement('div');o.className='rpo';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
-  o.innerHTML='<form class="rpb"><h3>🔒 Room '+rm+'</h3><p>This room needs a password. Ask your admin or ride leader.</p><input type="password" class="rpi" autocomplete="off" placeholder="Room password" aria-label="Room password"><div class="rpe" role="alert"></div><div class="rpa"><button type="button" class="rpx">Cancel</button><button type="submit" class="rpgo">Enter room</button></div></form>';
-  document.body.appendChild(o);const f=o.querySelector('form'),i=o.querySelector('.rpi');o.querySelector('.rpe').textContent=msg||'';
+  o.innerHTML='<form class="rpb"><h3>🔒 Room '+rm+'</h3><p>This room needs a password. Ask your admin or ride leader.</p><input type="password" class="rpi" autocomplete="off" placeholder="Room password" aria-label="Room password"><label class="rps"><input type="checkbox" class="rpsv"><span>Save password on this device</span></label><div class="rpe" role="alert"></div><div class="rpa"><button type="button" class="rpx">Cancel</button><button type="submit" class="rpgo">Enter room</button></div></form>';
+  document.body.appendChild(o);const f=o.querySelector('form'),i=o.querySelector('.rpi');eyeify(i);o.querySelector('.rpe').textContent=msg||'';
   const end=v=>{o.remove();done(v)};
   o.querySelector('.rpx').onclick=()=>end(null);
-  f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v){o.querySelector('.rpe').textContent='Type the room password.';return}end(v)};
+  rpSave=false;
+  f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v){o.querySelector('.rpe').textContent='Type the room password.';return}rpSave=!!o.querySelector('.rpsv').checked;end(v)};
   setTimeout(()=>i.focus(),60)})}
 function askRegister(rm,info,riderName){return new Promise(done=>{
   const o=document.createElement('div');o.className='rpo';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
@@ -2412,7 +2450,7 @@ function askRegister(rm,info,riderName){return new Promise(done=>{
     '<p>'+(can?'This room code isn\u2019t in the Sprint registry yet. Enter the room creation password to register it, or contact the developer.':'This room code isn\u2019t in the Sprint registry yet. Only registered rooms can be used. Contact the developer to get your room registered.')+'</p>'+
     (can?'<input type="password" class="rpi" autocomplete="off" placeholder="Room creation password" aria-label="Room creation password"><div class="rpe" role="alert"></div><div class="rpa"><button type="button" class="rpx">Cancel</button><button type="submit" class="rpgo">Register &amp; enter</button></div>':'<div class="rpa"><button type="button" class="rpx">Back</button></div>')+
     (ct?(can?'<div class="rg-or"><span>or</span></div>':'<div style="height:12px"></div>')+'<a class="rg-dev" target="_blank" rel="noopener noreferrer"><span>💬</span><span class="rg-dl"></span></a>':(can?'':'<div class="rg-none" style="margin-top:12px">Ask your ride leader or admin.</div>'))+'</form>';
-  document.body.appendChild(o);const f=o.querySelector('form'),i=o.querySelector('.rpi'),er=o.querySelector('.rpe');
+  document.body.appendChild(o);const f=o.querySelector('form'),i=o.querySelector('.rpi'),er=o.querySelector('.rpe');eyeify(i);
   o.querySelector('.rg-room').textContent=rm;
   if(ct){const a=o.querySelector('.rg-dev');a.href=ct.url;o.querySelector('.rg-dl').textContent=ct.label||'Contact Developer'}
   const end=v=>{o.remove();done(v)};
@@ -2439,6 +2477,7 @@ $('#jf').addEventListener('submit',async e=>{
   try{localStorage.setItem('sprint_name',$('#nm').value.trim());localStorage.setItem('sprint_tag',TG.value);localStorage.setItem('sprint_room',room)}catch{}
   hideTaken();
   try{RP=sessionStorage.getItem('sprint_rp_'+room)||''}catch{RP=''}
+  let fromSaved=false;if(!RP){RP=rpvGet(room);fromSaved=!!RP}          // password saved on this device (hash only)
   try{                                    // room password / lock / is this rider number free? (before the mic prompt)
     let j,typed=false;
     for(;;){
@@ -2453,17 +2492,20 @@ $('#jf').addEventListener('submit',async e=>{
       }
       if(j.expired){$('#err').textContent='This room has expired. Ask the admin for a new room code.';jbusy(false);return}
       if(!j.pw||j.pwok!==false)break;
+      if(fromSaved){rpvDel(room);RP='';fromSaved=false;rrDraw();continue}   // saved password no longer works (changed): ask again
       const pw=await askRoomPw(room,typed?'Wrong password. Try again.':'');
       if(pw===null){jbusy(false);return}
       RP=await sha(room+'\n'+pw);typed=true;
       if(!RP){$('#err').textContent='Room password needs HTTPS.';jbusy(false);return}
     }
     if(RP){try{sessionStorage.setItem('sprint_rp_'+room,RP)}catch{}}
+    if(RP&&typed&&rpSave&&j.pw&&j.pwok!==false){rpvSet(room,RP);rpSave=false}   // accepted and the rider ticked "Save password"
     if(j.maint){jbusy(false);window.maintEv&&maintEv({m:j.m,blocked:1});return}
     if(j.expired){$('#err').textContent='This room has expired. Ask the admin for a new room code.';jbusy(false);return}
     if(j.locked){$('#err').textContent='This room is locked by the admin. Ask them to open it.';jbusy(false);return}
     if(j.full){$('#err').textContent='Room is full.';jbusy(false);return}
     if(j.taken){showTaken(TG.value,j.free,room);jbusy(false);return}
+    rememberRoom(room,!!j.pw);
   }catch{}                                // offline / old server: the server still checks again on join
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#err').textContent='Microphone needs HTTPS or localhost. See README.';jbusy(false);return}
   jbusy(true,'Requesting mic...');
@@ -3027,7 +3069,7 @@ function dropMk(r){if(r.mk&&map)map.removeLayer(r.mk);tweens.delete(r);r.mk=null
 function setRider(id,name,loc){const r=riders.get(id)||{};r.name=name;r.loc=loc;riders.set(id,r);placeMarker(id,r)}
 function onLoc(id,loc){
   let r=riders.get(id);if(!r){r={name:(peers.get(id)||{}).name||'Rider'};riders.set(id,r)}
-  r.loc=loc;if(loc)placeMarker(id,r);else dropMk(r);
+  r.loc=loc;r.seen=Date.now();if(loc)placeMarker(id,r);else dropMk(r);
   renderSheet();if(routeTarget&&routeTarget.id===id)drawRoute();
 }
 function removeRider(id){const r=riders.get(id);if(r){dropMk(r);riders.delete(id)}if(routeTarget&&routeTarget.id===id)clearRoute();renderSheet()}
@@ -3215,7 +3257,10 @@ function drawDest(){
   if(!dest||!map)return;
   const d=document.createElement('div');d.className='dst';
   d.innerHTML='<div class="pin"><svg viewBox="0 0 24 24">'+'<path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/>'+'</svg></div><em></em>';
-  d.querySelector('em').textContent=(dest.name||'Destination')+(dest.by?' · '+dest.by:'');
+  const em=d.querySelector('em');em.textContent=(dest.name||'Destination')+(dest.by?' · '+dest.by:'');
+  const dx=document.createElement('button');dx.type='button';dx.className='dstx';dx.textContent='×';dx.setAttribute('aria-label','Remove destination');
+  ['click','dblclick','pointerdown','mousedown','touchstart'].forEach(ev=>dx.addEventListener(ev,e=>e.stopPropagation()));
+  dx.addEventListener('click',e=>{e.preventDefault();setDestination(null)});em.append(dx);
   destMk=L.marker([dest.lat,dest.lng],{icon:L.divIcon({html:d,className:'',iconSize:[0,0]}),zIndexOffset:900}).addTo(map);
   const box=document.createElement('div');box.style.cssText='display:flex;gap:8px';
   const go=document.createElement('button'),rm=document.createElement('button');
@@ -3421,6 +3466,7 @@ $('#pcx').onclick=hidePlace;
 $('#pcr').onclick=()=>{if(!pcP)return;const t=pcP;hidePlace();startRoute({lat:t.lat,lng:t.lng},t.name||'Pin')};
 $('#pcg').onclick=()=>{if(!pcP)return;const t=pcP;hidePlace();setDestination({lat:t.lat,lng:t.lng,name:t.name||(t.addr?t.addr.split(', ')[0]:'')})};
 $('#pcm').onclick=()=>{if(pcP)openGM(pcP)};
+$('#pce').onclick=()=>{if(!pcP)return;const t=pcP;hidePlace();if(window.openEventForm)openEventForm({lat:t.lat,lng:t.lng,name:t.name||'',addr:t.addr||''})};
 $('#rtg').onclick=()=>{if(!routeTarget)return;const t=routeTarget.id?(riders.get(routeTarget.id)||{}).loc:routeTarget;if(t)openGM(t)};
 function paintLayers(){
   const b=$('#lyp');if(!b)return;b.replaceChildren();
@@ -3769,13 +3815,13 @@ function rlReset(){rlRows.clear();const b=$('#rlb');if(b)b.replaceChildren()}
 function renderRiders(){
   const b=$('#rlb');if(!b)return;
   const list=[{id:me.id,name:me.name||'Me',loc:myLoc,self:true}];
-  peers.forEach(P=>list.push({id:P.id,name:P.name,loc:(riders.get(P.id)||{}).loc,self:false}));
+  peers.forEach(P=>list.push({id:P.id,name:P.name,loc:(riders.get(P.id)||{}).loc,seen:(riders.get(P.id)||{}).seen,self:false}));
   const seen=new Set();
   list.forEach((r,i)=>{
     seen.add(r.id);let row=rlRows.get(r.id);
     if(!row){
       row=el('div','rr new'+(r.self?' me':''));const a=el('div','rr-a');a.innerHTML=avatar(r.name);
-      const t=el('div','rr-t');row.nm=el('b');row.sp=el('span');row.sv=el('em','sv');row.u=document.createTextNode('kph · ');row.dv=el('em','dv');row.ms=document.createTextNode('');
+      const t=el('div','rr-t');row.nm=el('b');row.sp=el('span');row.sv=el('em','sv');row.u=document.createTextNode('kph');row.dv=el('em','dv');row.ms=document.createTextNode('');
       t.append(row.nm,row.sp);row.append(a,t);rlRows.set(r.id,row);row.k='';
       row.addEventListener('animationend',e=>{if(e.target===row)row.classList.remove('new')});   // entrance animation plays once only
       row.onclick=()=>{const x=row.__r;x&&(x.self?goMe():selectRider(x.id))};
@@ -3784,21 +3830,28 @@ function renderRiders(){
     const spd=r.loc&&r.loc.spd!=null?Math.round(r.loc.spd):0,has=!!r.loc;
     const nm=r.self?r.name+' (You)':r.name;if(row.nm.textContent!==nm)row.nm.textContent=nm;
     // only touch the DOM when something really changed (no flicker)
-    if(!has){if(row.k!=='n'){row.k='n';row.sp.replaceChildren(document.createTextNode(r.self?'Locating…':'No location yet'))}}
-    else{
+    const age=!r.self&&r.seen?Date.now()-r.seen:0,stale=has&&age>45000,live=has&&!stale;
+    if(!live){
+      const mins=Math.max(1,Math.round(age/60000)),txt=!has?(r.self?'Locating…':'No location yet'):'Last seen '+mins+' min ago',key=(has?'s':'n')+txt;
+      if(row.k!==key){row.k=key;row.sp.replaceChildren(document.createTextNode(txt))}
+    }else{
       if(row.k!=='y'){row.k='y';row.sp.replaceChildren(row.sv,row.u,row.dv)}
       const sv=String(spd),dv=r.self?'You':(myLoc?fmtD(hav(myLoc,r.loc)):'—');
       if(row.sv.textContent!==sv)row.sv.textContent=sv;if(row.dv.textContent!==dv)row.dv.textContent=dv;
     }
-    const mv=has&&spd>2;if(row.classList.contains('mv')!==mv)row.classList.toggle('mv',mv);
-    const ovr=has&&spd>SPEED_LIMIT;if(row.classList.contains('ov')!==ovr)row.classList.toggle('ov',ovr);
-    if(row.classList.contains('off')===has)row.classList.toggle('off',!has);
+    const mv=live&&spd>2;if(row.classList.contains('mv')!==mv)row.classList.toggle('mv',mv);
+    const ovr=live&&spd>SPEED_LIMIT;if(row.classList.contains('ov')!==ovr)row.classList.toggle('ov',ovr);
+    if(row.classList.contains('off')===live)row.classList.toggle('off',!live);
+    const inf=window.__rtInfo?window.__rtInfo(r.id):null,role=(inf&&inf.role)||'',sos=inf&&inf.sos?'1':'';
+    if((row.dataset.role||'')!==role){if(role)row.dataset.role=role;else delete row.dataset.role}
+    if((row.dataset.sos||'')!==sos){if(sos)row.dataset.sos=sos;else delete row.dataset.sos}
     if(b.children[i]!==row)b.insertBefore(row,b.children[i]||null);   // reorder only when needed
   });
   rlRows.forEach((row,id)=>{if(!seen.has(id)){row.remove();rlRows.delete(id)}});
   const c=String(list.length);if($('#rlc').textContent!==c)$('#rlc').textContent=c;
 }
 $('#rlh').onclick=()=>$('#rlist').classList.toggle('col');
+setInterval(()=>{if(!document.hidden&&running)renderRiders()},5000);
 // ---- keep running in the background (screen off / app minimized) ----
 // Best effort for a web page: a silent audio loop + lock-screen media controls keep Android Chrome from freezing the tab,
 // the screen wake lock keeps the phone awake, and notifications tell you about new chat messages while minimized.
@@ -4538,7 +4591,11 @@ const dd=E('div','rdd');dd.id='rdd';$('#room').appendChild(dd);
 const close=()=>{dd.classList.remove('on');mb.setAttribute('aria-expanded','false')};
 [['🆘','SOS Emergency','Send your location and emergency alert',()=>sendClubSOS()],['🎵','FM & Music','Radio and songs for the room',()=>$('#rmRadio').click()],['🎡','Free Wheel','Spin to pick a winner',()=>openWheel()],['🏁','Racing Na!','Karera ng mga motor sa room',()=>window.openRace&&openRace()],['ℹ️','About','About this app',()=>openAbout()],['🌓','Light / Dark','Switch theme',()=>$('#thm').click()],0,['🛡️','Admin / Moderator','Dashboard login',()=>openAdmin(),'rdd-adm']].forEach((it,i)=>{
  if(!it){dd.appendChild(E('hr'));return}const b=E('button',it[4]||'',`<b>${it[0]}</b><span>${it[1]}<small>${it[2]}</small></span>${it[4]?'<em aria-hidden="true">🔒</em>':''}`);b.type='button';b.style.setProperty('--i',i);b.onclick=()=>{close();it[3]()};dd.appendChild(b)});
-mb.onclick=e=>{e.stopPropagation();const o=!dd.classList.contains('on');dd.classList.toggle('on',o);mb.setAttribute('aria-expanded',o)};
+const pf=E('button','rdd-pf','');pf.type='button';pf.style.setProperty('--i',0);dd.prepend(pf);dd.insertBefore(E('hr'),pf.nextSibling);
+function pfPaint2(){const k=(window.__rtProfile&&__rtProfile())||{name:(me.name||'Rider').replace(/^#\d+\s*/,''),tag:'',key:me.name};
+  const a=E('span','pfa','');a.innerHTML=avatar(k.key);const x=E('span','pft','');const n=E('strong','','');n.textContent=k.name;const s=E('small','','');s.textContent=(k.tag?'#'+k.tag+' · ':'')+'View & edit profile';x.append(n,s);const g=E('em','','›');pf.replaceChildren(a,x,g)}
+pf.onclick=()=>{close();window.openProfile&&openProfile()};pfPaint2();
+mb.onclick=e=>{e.stopPropagation();const o=!dd.classList.contains('on');if(o)pfPaint2();dd.classList.toggle('on',o);mb.setAttribute('aria-expanded',o)};
 document.addEventListener('click',e=>{if(!dd.contains(e.target))close()});
 $('#rmRadio').closest('.cb').style.display='none';
 /* ---- About opened from the room: has a Back button ---- */
@@ -5368,7 +5425,7 @@ j.addEventListener('pointerdown',e=>{if(e.target.closest('input,select,textarea,
 <script>
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('v15hid',document.hidden));
 </script>
-<script src="/ride-tools.js?v=1.0.1"></script>
+<script src="/ride-tools.js?v=1.0.5"></script>
 <script src="/lan.js?v=1.6.1"></script>
 
 <style id="v18b">
@@ -7943,4 +8000,4 @@ html[data-theme=light] #bcov[data-style=neon] .bf button{color:var(--bc2)}
     try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){navigator.serviceWorker.ready.then(r=>r.showNotification(t[1],{body:d.text,tag:'bcast',icon:'/icon-192.png',badge:'/icon-192.png',requireInteraction:d.level==='urgent'})).catch(()=>{})}}catch{}};
 })();
 </script>
-<script defer src="/enhance.js?v=1.0.7"></script>
+<script defer src="/enhance.js?v=1.0.8"></script>

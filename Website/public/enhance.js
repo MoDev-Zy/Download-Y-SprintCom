@@ -339,83 +339,212 @@
       setTimeout(function () { sp.remove(); }, 620);
     }, { passive: true });
   } catch (e) {}
-  /* ================= floating-window select picker (v1.0.7) =================
-     Inside the chat-head window the page lives in an Android overlay window, where the native <select> popup
-     cannot open (no Activity window token). While html.fw is on, tapping a <select> opens this in-page list instead. */
+  /* ================= floating-window pickers (v1.0.8) =================
+     Inside the chat-head window the page lives in an Android overlay window, where native pop-ups (select list,
+     date/time picker, color picker) cannot open (no Activity window token). While html.fw is on, tapping one of
+     them opens an in-page picker instead: list for <select>, calendar + time for datetime-local, palette for color. */
   try {
     var fwPick = null;
     function fwClose() { if (fwPick) { fwPick.remove(); fwPick = null; } }
-    function fwOpen(sel) {
+    function fwShell(title, cls) {
       fwClose();
       var wrap = document.createElement('div');
       wrap.className = 'fwPick';
       wrap.setAttribute('role', 'dialog');
       wrap.setAttribute('aria-modal', 'true');
       var box = document.createElement('div');
-      box.className = 'fwPickBox';
+      box.className = 'fwPickBox ' + (cls || '');
       var ttl = document.createElement('div');
       ttl.className = 'fwPickT';
-      ttl.textContent = sel.getAttribute('aria-label') || (sel.labels && sel.labels[0] && sel.labels[0].textContent) || 'Choose';
+      ttl.textContent = title;
+      box.appendChild(ttl);
+      wrap.appendChild(box);
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) fwClose(); });
+      document.body.appendChild(wrap);
+      fwPick = wrap;
+      return box;
+    }
+    function fwTitle(el, def) {
+      return el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].textContent) || el.getAttribute('placeholder') || def;
+    }
+    function fwSet(el, v) {
+      el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function fwBtn(txt, cls, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = txt; if (cls) b.className = cls;
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function fwActs(box, okFn, clearFn) {
+      var a = document.createElement('div');
+      a.className = 'fwPickA';
+      if (clearFn) a.appendChild(fwBtn('Clear', '', clearFn));
+      a.appendChild(fwBtn('Cancel', '', fwClose));
+      a.appendChild(fwBtn('OK', 'pri', okFn));
+      box.appendChild(a);
+    }
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+    /* ---- <select> ---- */
+    function fwOpenSelect(sel) {
+      var box = fwShell(fwTitle(sel, 'Choose'));
       var list = document.createElement('div');
       list.className = 'fwPickL';
       list.setAttribute('role', 'listbox');
       var cur = null;
       Array.prototype.forEach.call(sel.options, function (o, i) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.setAttribute('role', 'option');
-        b.textContent = o.textContent;
-        if (o.disabled) b.disabled = true;
-        if (i === sel.selectedIndex) { b.className = 'on'; b.setAttribute('aria-selected', 'true'); cur = b; }
-        b.addEventListener('click', function () {
+        var b = fwBtn(o.textContent, i === sel.selectedIndex ? 'on' : '', function () {
           sel.selectedIndex = i;
           sel.dispatchEvent(new Event('input', { bubbles: true }));
           sel.dispatchEvent(new Event('change', { bubbles: true }));
           fwClose();
         });
+        b.setAttribute('role', 'option');
+        if (o.disabled) b.disabled = true;
+        if (i === sel.selectedIndex) { b.setAttribute('aria-selected', 'true'); cur = b; }
         list.appendChild(b);
       });
-      box.appendChild(ttl); box.appendChild(list);
-      wrap.appendChild(box);
-      wrap.addEventListener('click', function (e) { if (e.target === wrap) fwClose(); });
-      document.body.appendChild(wrap);
-      fwPick = wrap;
+      box.appendChild(list);
       if (cur) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2);
     }
-    function fwSel(e) {
-      var s = e.target && e.target.closest ? e.target.closest('select') : null;
-      if (!s || s.disabled || s.multiple || !document.documentElement.classList.contains('fw')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.type === 'click' || e.type === 'pointerup') fwOpen(s);
+
+    /* ---- <input type=datetime-local>: month calendar + hour / minute columns ---- */
+    var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    function fwOpenDT(inp) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(inp.value || '');
+      var now = new Date();
+      var sel = m ? { y: +m[1], mo: +m[2] - 1, d: +m[3], h: +m[4], mi: +m[5] }
+                  : { y: now.getFullYear(), mo: now.getMonth(), d: now.getDate(), h: now.getHours(), mi: Math.ceil(now.getMinutes() / 5) * 5 % 60 };
+      var view = { y: sel.y, mo: sel.mo };
+      var min = inp.min ? new Date(inp.min) : null, max = inp.max ? new Date(inp.max) : null;
+      var box = fwShell(fwTitle(inp, 'Date & time'), 'fwDT');
+      var nav = document.createElement('div'); nav.className = 'fwNav';
+      var lab = document.createElement('b');
+      var grid = document.createElement('div'); grid.className = 'fwCal';
+      var tm = document.createElement('div'); tm.className = 'fwTime';
+      var hc = document.createElement('div'), mc = document.createElement('div');
+      hc.className = mc.className = 'fwCol';
+      function dis(y, mo, d) {
+        var t = new Date(y, mo, d, 23, 59), t0 = new Date(y, mo, d, 0, 0);
+        return (min && t < min) || (max && t0 > max);
+      }
+      function draw() {
+        lab.textContent = MON[view.mo] + ' ' + view.y;
+        grid.innerHTML = '';
+        ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(function (d) { var s = document.createElement('i'); s.textContent = d; grid.appendChild(s); });
+        var first = new Date(view.y, view.mo, 1).getDay(), days = new Date(view.y, view.mo + 1, 0).getDate();
+        for (var i = 0; i < first; i++) grid.appendChild(document.createElement('span'));
+        for (var d = 1; d <= days; d++) (function (d) {
+          var on = sel.y === view.y && sel.mo === view.mo && sel.d === d;
+          var td = now.getFullYear() === view.y && now.getMonth() === view.mo && now.getDate() === d;
+          var b = fwBtn(String(d), (on ? 'on ' : '') + (td ? 'td' : ''), function () { sel.y = view.y; sel.mo = view.mo; sel.d = d; draw(); });
+          if (dis(view.y, view.mo, d)) b.disabled = true;
+          grid.appendChild(b);
+        })(d);
+      }
+      function cols() {
+        hc.innerHTML = ''; mc.innerHTML = '';
+        var i, b;
+        for (i = 0; i < 24; i++) (function (i) {
+          b = fwBtn(pad2(i), i === sel.h ? 'on' : '', function () { sel.h = i; cols(); });
+          hc.appendChild(b);
+        })(i);
+        var mins = []; for (i = 0; i < 60; i += 5) mins.push(i);
+        if (mins.indexOf(sel.mi) < 0) { mins.push(sel.mi); mins.sort(function (a, b) { return a - b; }); }
+        mins.forEach(function (i) { mc.appendChild(fwBtn(pad2(i), i === sel.mi ? 'on' : '', function () { sel.mi = i; cols(); })); });
+        var a = hc.querySelector('.on'), c = mc.querySelector('.on');
+        if (a) hc.scrollTop = Math.max(0, a.offsetTop - 60);
+        if (c) mc.scrollTop = Math.max(0, c.offsetTop - 60);
+      }
+      nav.appendChild(fwBtn('‹', 'nv', function () { view.mo--; if (view.mo < 0) { view.mo = 11; view.y--; } draw(); }));
+      nav.appendChild(lab);
+      nav.appendChild(fwBtn('›', 'nv', function () { view.mo++; if (view.mo > 11) { view.mo = 0; view.y++; } draw(); }));
+      box.appendChild(nav); box.appendChild(grid);
+      var tl = document.createElement('div'); tl.className = 'fwTl'; tl.textContent = 'Time';
+      tm.appendChild(tl); tm.appendChild(hc); tm.appendChild(mc); box.appendChild(tm);
+      draw(); cols();
+      fwActs(box, function () {
+        fwSet(inp, sel.y + '-' + pad2(sel.mo + 1) + '-' + pad2(sel.d) + 'T' + pad2(sel.h) + ':' + pad2(sel.mi));
+        fwClose();
+      }, inp.required ? null : function () { fwSet(inp, ''); fwClose(); });
+      var o = hc.querySelector('.on'); if (o) hc.scrollTop = Math.max(0, o.offsetTop - 60);
     }
-    // block the native popup (mousedown/touchstart) and open our own on click
-    document.addEventListener('mousedown', fwSel, true);
+
+    /* ---- <input type=color>: palette + hex ---- */
+    var PAL = ['#e4002b', '#ff4d4d', '#ff7a00', '#ffb300', '#ffd400', '#9bd400', '#1f9d55', '#00a99d', '#00b8ff', '#2557ff',
+               '#0033a0', '#041a6e', '#6a3df0', '#a43df0', '#ff3da0', '#ffffff', '#cfd6e6', '#8a94a8', '#4a5368', '#1b1f2b', '#000000'];
+    function fwOpenColor(inp) {
+      var cur = /^#[0-9a-f]{6}$/i.test(inp.value) ? inp.value.toLowerCase() : '#000000';
+      var box = fwShell(fwTitle(inp, 'Color'), 'fwCP');
+      var pv = document.createElement('div'); pv.className = 'fwPv'; pv.style.background = cur;
+      var hex = document.createElement('input');
+      hex.type = 'text'; hex.value = cur; hex.maxLength = 7; hex.spellcheck = false; hex.autocapitalize = 'off'; hex.className = 'fwHex';
+      hex.setAttribute('aria-label', 'Hex color');
+      var row = document.createElement('div'); row.className = 'fwHexRow'; row.appendChild(pv); row.appendChild(hex);
+      var g = document.createElement('div'); g.className = 'fwSw';
+      function setC(c) {
+        cur = c.toLowerCase(); pv.style.background = cur; hex.value = cur;
+        Array.prototype.forEach.call(g.children, function (b) { b.classList.toggle('on', b.dataset.c === cur); });
+      }
+      PAL.forEach(function (c) {
+        var b = fwBtn('', c === cur ? 'on' : '', function () { setC(c); });
+        b.dataset.c = c; b.style.background = c; b.setAttribute('aria-label', c);
+        g.appendChild(b);
+      });
+      hex.addEventListener('input', function () {
+        var v = hex.value.trim(); if (v[0] !== '#') v = '#' + v;
+        if (/^#[0-9a-f]{6}$/i.test(v)) { cur = v.toLowerCase(); pv.style.background = cur; Array.prototype.forEach.call(g.children, function (b) { b.classList.toggle('on', b.dataset.c === cur); }); }
+      });
+      box.appendChild(row); box.appendChild(g);
+      fwActs(box, function () { fwSet(inp, cur); fwClose(); });
+    }
+
+    /* ---- wiring ---- */
+    function fwTarget(e) {
+      if (!document.documentElement.classList.contains('fw')) return null;
+      var s = e.target && e.target.closest ? e.target.closest('select,input') : null;
+      if (!s || s.disabled || s.readOnly) return null;
+      if (s.tagName === 'SELECT') return s.multiple ? null : s;
+      return (s.type === 'datetime-local' || s.type === 'color') ? s : null;
+    }
+    function fwOpen(el) {
+      if (el.tagName === 'SELECT') fwOpenSelect(el);
+      else if (el.type === 'color') fwOpenColor(el);
+      else fwOpenDT(el);
+    }
     var fwT = null;
-    function fwSelOf(e) {
-      var s = e.target && e.target.closest ? e.target.closest('select') : null;
-      return s && !s.disabled && !s.multiple && document.documentElement.classList.contains('fw') ? s : null;
-    }
     document.addEventListener('touchstart', function (e) {
       var t = e.touches && e.touches[0];
-      fwT = fwSelOf(e) && t ? { x: t.clientX, y: t.clientY } : null;
+      fwT = fwTarget(e) && t ? { x: t.clientX, y: t.clientY } : null;
     }, { capture: true, passive: true });
-    document.addEventListener('touchend', function (e) {      // a tap (not a scroll) on a select: our list, and no native popup / ghost click
-      var s = fwSelOf(e), t = e.changedTouches && e.changedTouches[0];
+    document.addEventListener('touchend', function (e) {      // a tap (not a scroll): our picker, no native pop-up and no ghost click
+      var s = fwTarget(e), t = e.changedTouches && e.changedTouches[0];
       if (!s || !fwT || !t || !e.cancelable) { fwT = null; return; }
       var moved = Math.abs(t.clientX - fwT.x) > 10 || Math.abs(t.clientY - fwT.y) > 10;
       fwT = null;
       if (moved) return;
       e.preventDefault();
+      
       fwOpen(s);
     }, { capture: true, passive: false });
-    document.addEventListener('click', fwSel, true);
+    function fwMouse(e) {
+      var s = fwTarget(e);
+      if (!s) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'click') fwOpen(s);
+    }
+    document.addEventListener('mousedown', fwMouse, true);
+    document.addEventListener('click', fwMouse, true);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && fwPick) { fwClose(); return; }
       var s = e.target;
-      if (s && s.tagName === 'SELECT' && document.documentElement.classList.contains('fw') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fwOpen(s); }
+      if (s && !fwPick && (e.key === 'Enter' || e.key === ' ') && fwTarget({ target: s })) { e.preventDefault(); fwOpen(s); }
     }, true);
-    // leaving the floating window while the list is open: close it
+    // leaving the floating window while a picker is open: close it
     new MutationObserver(function () { if (!document.documentElement.classList.contains('fw')) fwClose(); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   } catch (e) {}

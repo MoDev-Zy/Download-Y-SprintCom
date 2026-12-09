@@ -35,6 +35,8 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
@@ -278,6 +280,16 @@ public class MainActivity extends Activity {
             @Override public void onProgressChanged(WebView v, int p) {
                 bar.setProgress(p);
                 if (!failed) status.setText("Nagloload… " + p + "%");
+            }
+            // alert / confirm / prompt: while the page is in the floating window (chat head) they are shown inside that window
+            @Override public boolean onJsAlert(WebView v, String url, String msg, JsResult r) {
+                return BubbleService.jsDialog(msg, null, false, false, r);
+            }
+            @Override public boolean onJsConfirm(WebView v, String url, String msg, JsResult r) {
+                return BubbleService.jsDialog(msg, null, true, false, r);
+            }
+            @Override public boolean onJsPrompt(WebView v, String url, String msg, String def, JsPromptResult r) {
+                return BubbleService.jsDialog(msg, def, true, true, r);
             }
             @Override public void onPermissionRequest(final PermissionRequest r) {
                 runOnUiThread(() -> {

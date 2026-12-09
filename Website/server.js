@@ -192,6 +192,31 @@ const MAGIC = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': 
   'image/gif': b => b.slice(0, 4).toString() === 'GIF8', 'image/webp': b => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' };
 const badHits = new Map();
 const badLimit = ip => { const n = Date.now(), a = (badHits.get(ip) || []).filter(t => n - t < 60000); a.push(n); badHits.set(ip, a); return a.length > 8; };
+
+// ---------- Event attendance + memories (v1.8.55): riders check in when they arrive at a club event and can add photos that stay as history ----------
+// Kept in event-memories.json (+ event-photos/ for the images). Only riders really inside the room can check in, look or upload; only checked-in riders can add photos.
+const EVM_FILE = path.join(DATA, 'event-memories.json'), EVM_DIR = path.join(DATA, 'event-photos');
+const EVM_PHOTO_MAX = 1.8e6, EVM_PER_EVENT = 80, EVM_EVENTS = 60, EVM_ATT_MAX = 300, EVM_UP_PER_10MIN = 15;
+let EVM = {}; try { const d = JSON.parse(fs.readFileSync(EVM_FILE, 'utf8')); if (d && typeof d === 'object' && !Array.isArray(d)) EVM = d; } catch {}
+let evmLast = '', evmTimer = null;
+const saveEvm = () => { clearTimeout(evmTimer); evmTimer = setTimeout(() => { try { const s = JSON.stringify(EVM); if (s === evmLast) return; fs.writeFileSync(EVM_FILE + '.tmp', s, { mode: 0o600 }); fs.renameSync(EVM_FILE + '.tmp', EVM_FILE); evmLast = s; } catch (e) { console.error('event memories save failed:', e.message); } }, 800); evmTimer.unref && evmTimer.unref(); };
+const evmPhotoPath = pid => path.join(EVM_DIR, pid + '.img');
+const evmDelPhoto = pid => { try { fs.unlinkSync(evmPhotoPath(pid)); } catch {} };
+const evmUp = new Map();   // rider name+room -> upload times (rate limit)
+const evmSlow = key => { const n = Date.now(), a = (evmUp.get(key) || []).filter(t => n - t < 600000); a.push(n); evmUp.set(key, a); return a.length > EVM_UP_PER_10MIN; };
+const evmRoom = rn => EVM[rn] || (EVM[rn] = {});
+function evmEvent(rn, ev) {   // find or create the memory record of one event (metadata is sanitized, never trusted)
+  const id = tkey(ev && ev.id, 40); if (!id) return null;
+  const R = evmRoom(rn); let e = R[id];
+  if (!e) {
+    const ids = Object.keys(R);
+    if (ids.length >= EVM_EVENTS) { const old = ids.sort((a, b) => (R[a].date || '').localeCompare(R[b].date || ''))[0]; (R[old].photos || []).forEach(x => evmDelPhoto(x.id)); delete R[old]; }
+    const lat = Number.isFinite(+ev.lat) && Math.abs(+ev.lat) <= 90 ? +ev.lat : null, lng = Number.isFinite(+ev.lng) && Math.abs(+ev.lng) <= 180 ? +ev.lng : null;
+    e = R[id] = { id, title: tstr(ev.title, 60) || 'Event', place: tstr(ev.place, 80), date: tstr(ev.date, 20), end: tstr(ev.end, 8), lat: lat != null && lng != null ? lat : null, lng: lat != null && lng != null ? lng : null, by: tstr(ev.byN, 24), att: [], photos: [], created: Date.now() };
+  }
+  return e;
+}
+const evmView = e => ({ id: e.id, title: e.title, place: e.place, date: e.date, end: e.end, lat: e.lat, lng: e.lng, by: e.by, att: e.att.map(a => ({ n: a.n, t: a.t })), photos: e.photos.map(x => ({ id: x.id, n: x.n, t: x.t })) });
 const sosHits = new Map();                        // SOS rate limit: per IP and per rider (default 3 per 10 min)
 function sosLimit(ip, id, max) { max = max || 3; const n = Date.now(); let hit = false; for (const k of [ip, id]) { const a = (sosHits.get(k) || []).filter(t => n - t < 600000); if (a.length >= max) hit = true; else a.push(n); sosHits.set(k, a); } if (sosHits.size > 5000) sosHits.clear(); return hit; }
 const ytCache = new Map(), ytHits = new Map();   // search cache (saves API quota) and a tiny per-ip rate limit
@@ -522,7 +547,7 @@ const SEC_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'microphone=(self), geolocation=(self), camera=(), payment=(), usb=(), serial=(), bluetooth=()',
+  'Permissions-Policy': 'microphone=(self), geolocation=(self), camera=(self), payment=(), usb=(), serial=(), bluetooth=()',
   'Cross-Origin-Opener-Policy': 'same-origin'
 };
 
@@ -716,6 +741,77 @@ function handler(req, res) {
     h['Content-Disposition'] = (f.img ? 'inline' : 'attachment') + "; filename*=UTF-8''" + encodeURIComponent(f.name);
     res.writeHead(200, h); return res.end(f.buf);
   }
+  // --- club events: attendance (check-in) + photos kept as memories ---
+  if (p === '/evt/mem') {                                       // list of this room's events that have attendance or photos
+    const r = rooms.get(room), m = r && r.get(id);
+    if (!m) return J(res, 404, { err: 'nomember' });
+    m.seen = Date.now();
+    const R = EVM[room] || {};
+    return J(res, 200, { events: Object.values(R).sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(evmView) });
+  }
+  if (p === '/evt/attend' && req.method === 'POST') {
+    return readJSON(req, res, 4e3, msg => {
+      const rn = clean(msg.room, 40), r = rooms.get(rn), m = r && r.get(clean(msg.from, 40));
+      if (!m) return J(res, 404, { err: 'nomember' });
+      m.seen = Date.now();
+      if (!msg.ev || typeof msg.ev !== 'object') return J(res, 400, { err: 'bad' });
+      const e = evmEvent(rn, msg.ev); if (!e) return J(res, 400, { err: 'bad' });
+      let a = e.att.find(x => x.n === m.name), fresh = false;
+      if (!a) {
+        if (e.att.length >= EVM_ATT_MAX) return J(res, 413, { err: 'full' });
+        const lat = Number.isFinite(+msg.lat) && Math.abs(+msg.lat) <= 90 ? +msg.lat : null, lng = Number.isFinite(+msg.lng) && Math.abs(+msg.lng) <= 180 ? +msg.lng : null;
+        a = { n: m.name, t: Date.now(), lat: lat != null && lng != null ? lat : null, lng: lat != null && lng != null ? lng : null }; e.att.push(a); fresh = true;
+        saveEvm(); logEv('join', '✅ ' + m.name + ' attended ' + e.title.slice(0, 40));
+        r.forEach((o, oid) => { if (oid !== m.id) push(o, 'club', { k: 'evm', key: e.id, v: { kind: 'att', t: e.title }, by: m.id, name: m.name }); });
+      }
+      return J(res, 200, { ok: 1, fresh, event: evmView(e) });
+    });
+  }
+  if (p === '/evt/photo' && req.method === 'POST') {
+    return readJSON(req, res, 2.8e6, msg => {
+      const rn = clean(msg.room, 40), r = rooms.get(rn), m = r && r.get(clean(msg.from, 40));
+      if (!m) return J(res, 404, { err: 'nomember' });
+      m.seen = Date.now();
+      const evId = tkey(msg.evId, 40), e = evId && EVM[rn] && EVM[rn][evId];
+      if (!e) return J(res, 404, { err: 'noevent' });
+      if (!e.att.some(x => x.n === m.name)) return J(res, 403, { err: 'notin' });      // only riders who checked in at the event can add photos
+      if (e.photos.length >= EVM_PER_EVENT) return J(res, 413, { err: 'full' });
+      if (evmSlow(rn + '|' + m.name)) return J(res, 429, { err: 'slow' });
+      if (typeof msg.data !== 'string') return J(res, 400, { err: 'bad' });
+      const buf = Buffer.from(msg.data, 'base64');
+      if (!buf.length || buf.length > EVM_PHOTO_MAX) return J(res, 413, { err: 'toobig' });
+      const type = ['image/jpeg', 'image/png', 'image/webp'].find(t => MAGIC[t](buf));   // magic-byte check, never trust the declared type
+      if (!type) return J(res, 415, { err: 'type' });
+      const pid = crypto.randomBytes(8).toString('hex');
+      try { fs.mkdirSync(EVM_DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(evmPhotoPath(pid), buf, { mode: 0o600 }); } catch (er) { console.error('event photo save failed:', er.message); return J(res, 500, { err: 'save' }); }
+      const ph = { id: pid, n: m.name, t: Date.now(), type, size: buf.length }; e.photos.push(ph); saveEvm();
+      r.forEach((o, oid) => { if (oid !== m.id) push(o, 'club', { k: 'evm', key: e.id, v: { kind: 'photo', t: e.title }, by: m.id, name: m.name }); });
+      return J(res, 200, { ok: 1, photo: { id: pid, n: ph.n, t: ph.t }, event: evmView(e) });
+    });
+  }
+  if (p === '/evt/img') {
+    const r = rooms.get(room), m = r && r.get(id), pid = clean(P.get('p'), 20), evId = tkey(P.get('e'), 40);
+    if (!m || !/^[a-f0-9]{16}$/.test(pid)) { res.writeHead(404); return res.end(); }
+    const e = evId && EVM[room] && EVM[room][evId], ph = e && e.photos.find(x => x.id === pid);
+    if (!ph) { res.writeHead(404); return res.end(); }
+    let buf; try { buf = fs.readFileSync(evmPhotoPath(pid)); } catch { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': ph.type, 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'inline' });
+    return res.end(buf);
+  }
+  if (p === '/evt/photo/del' && req.method === 'POST') {          // the rider who added it (or an admin / moderator) can remove a photo
+    return readJSON(req, res, 2e3, msg => {
+      const rn = clean(msg.room, 40), r = rooms.get(rn), m = r && r.get(clean(msg.from, 40));
+      if (!m) return J(res, 404, { err: 'nomember' });
+      const e = EVM[rn] && EVM[rn][tkey(msg.evId, 40)], pid = clean(msg.pid, 20), ph = e && e.photos.find(x => x.id === pid);
+      if (!ph) return J(res, 404, { err: 'nophoto' });
+      if (ph.n !== m.name && !can(msg.h, 'live.room')) return J(res, 403, { err: 'perm' });
+      e.photos = e.photos.filter(x => x.id !== pid); evmDelPhoto(pid); saveEvm();
+      r.forEach(o => push(o, 'club', { k: 'evm', key: e.id, v: { kind: 'del' }, by: m.id, name: m.name }));
+      return J(res, 200, { ok: 1, event: evmView(e) });
+    });
+  }
+
+
   if (p === '/chat/clear' && req.method === 'POST') {            // admin password required, every time
     return readJSON(req, res, 1e3, msg => {
       const rn = clean(msg.room, 40), r = rooms.get(rn), m = r && r.get(clean(msg.id, 40));
