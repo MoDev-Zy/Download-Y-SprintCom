@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
     static final String URL = "https://y-sprintcom.onrender.com/";
     static final String HOST = Uri.parse(URL).getHost();
     static final int BRAND = 0xFF041A6E;
+    static final int LIGHT = 0xFFF4F6FC;   // same light tone as the page's own splash: no blue flash while it loads
     static WebView web;                // the bubble talks to the page through this
     static MainActivity inst;
     static volatile boolean inRoomNow;              // updated by the polls: is the rider inside a room with the mic available?
@@ -141,6 +142,9 @@ public class MainActivity extends Activity {
     private Button retryBtn;
     private ObjectAnimator splashPulse;
     private boolean failed;
+    private boolean autoFloat, pageUp;
+    private int floatTries;   // opened from the launcher: go straight to the chat-head floating window
+    private long bornAt;
 
     // file picker (chat photos / files) and camera/mic requests coming from the page (QR scan etc.)
     private ValueCallback<Uri[]> fileCb;
@@ -202,18 +206,22 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         inst = this;
         exiting = false;
+        bornAt = System.currentTimeMillis();
+        // Opened from the launcher icon: no full screen at all. This (transparent) Activity only starts the page and hands it to the
+        // chat head + floating window, then goes to the back. Needs overlay permission and the bubble service (mic or GPS permission).
+        autoFloat = canAutoFloat(b == null && getIntent() != null && Intent.ACTION_MAIN.equals(getIntent().getAction()));
         // fresh == false: the page is still running from an earlier screen (kept alive in the background) -> reuse it, do NOT reload
         final boolean fresh = web == null;
         if (fresh) {
             // wrapped context: the page must outlive this Activity (swiped from Recents, recreated...) without leaking it
             web = new WebView(new MutableContextWrapper(getApplicationContext()));
-            web.setBackgroundColor(BRAND);
+            web.setBackgroundColor(LIGHT);
         }
         // NOTE: no LAYER_TYPE_HARDWARE here. The window is already hardware accelerated (manifest);
         // forcing a hardware layer on a WebView can freeze / flicker CSS animations on some phones.
         root = new FrameLayout(this);
-        root.setBackgroundColor(BRAND);
-        attachWeb();
+        root.setBackgroundColor(Color.TRANSPARENT);   // stays see-through while we float straight away
+        if (!autoFloat) fullMode();
         buildSplash();
         setContentView(root);
         try { verCode = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { }
@@ -236,7 +244,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v, String url) {
                 v.evaluateJavascript(SHARE_JS, null);
-                if (!failed) hideSplash();
+                if (!failed) { hideSplash(); pageUp = true; }
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (!r.isForMainFrame()) return;
@@ -325,6 +333,30 @@ public class MainActivity extends Activity {
         checkEnvironment();
     }
 
+    private boolean canAutoFloat(boolean launcherStart) {
+        return launcherStart && Settings.canDrawOverlays(this)
+            && (has(Manifest.permission.RECORD_AUDIO) || has(Manifest.permission.ACCESS_FINE_LOCATION));
+    }
+
+    // normal full-screen mode: opaque brand window with the page inside
+    private void fullMode() {
+        getWindow().setStatusBarColor(LIGHT);
+        getWindow().setNavigationBarColor(LIGHT);
+        int ui = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 26) ui |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(ui);
+        root.setBackgroundColor(LIGHT);
+        attachWeb();
+    }
+
+    // something went wrong while we were floating (no internet, offline gate...): come to the front so the rider can see it
+    private void surface() {
+        if (isFinishing() || exiting) return;
+        if (autoFloat) { autoFloat = false; fullMode(); }
+        if (!hasWindowFocus() && System.currentTimeMillis() - bornAt < 30000)
+            try { startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)); } catch (Exception e) { }
+    }
+
     // one-time WebView configuration (the page itself is created once and then lives on)
     @SuppressWarnings("deprecation")
     private void setupWeb() {
@@ -368,11 +400,13 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         if (ACT_SETTINGS.equals(i.getAction())) { showSettings(); return; }
+        if (Intent.ACTION_MAIN.equals(i.getAction()) && canAutoFloat(true)) { autoFloat = true; floatTries = 0; h.postDelayed(this::floatIfWanted, 100); }
         if (i.getData() != null && web != null) { failed = false; web.loadUrl(startUrl(i)); }
     }
 
     private void applyOrientation() {
         boolean portrait = getSharedPreferences("sprint", MODE_PRIVATE).getBoolean("portrait", false);
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.O) return;   // translucent window: Android 8.0 refuses a fixed orientation
         setRequestedOrientation(portrait ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
     }
 
@@ -510,6 +544,7 @@ public class MainActivity extends Activity {
 
     private void showError(String msg) {
         failed = true;
+        surface();
         h.removeCallbacks(slowRun);
         splash.animate().cancel();
         splash.setAlpha(1f);
@@ -541,6 +576,7 @@ public class MainActivity extends Activity {
         h.removeCallbacks(slowRun);
         if (web != null) web.stopLoading();
         failed = true;                                  // the back button must not walk the page history while the window is open
+        surface();
         OfflineGate.show(this, this::startOffline, MainActivity::restartOnline);
     }
 
@@ -630,6 +666,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         setupPermissions();
+        h.postDelayed(this::floatIfWanted, 100);   // head + floating window right away
         h.removeCallbacks(awakePoll);
         h.post(awakePoll);
         UpdateChecker.check(this, verCode);
@@ -641,9 +678,29 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    // Opened from the launcher icon: no full screen. As soon as the bubble service is up, the page goes to the background host,
+    // the chat head + floating window open right away (the page keeps loading there, its own splash shows inside the window)
+    // and this transparent Activity steps back. If that is not possible, the app simply stays full screen.
+    private void floatIfWanted() {
+        if (!autoFloat || failed || exiting || isFinishing() || isDestroyed()) return;
+        if (!Settings.canDrawOverlays(this)) { autoFloat = false; fullMode(); return; }
+        if (BubbleService.inst == null) {   // the service is still starting
+            if (floatTries++ < 40) h.postDelayed(this::floatIfWanted, 150);
+            else { autoFloat = false; fullMode(); }
+            return;
+        }
+        autoFloat = false;
+        floatTries = 0;
+        BubbleService.openWindowOnPark();
+        BubbleService.show(true);
+        BubbleService.hostWeb(true);
+        moveTaskToBack(true);
+    }
+
     @Override protected void onStart() {
         super.onStart();
-        attachWeb();                       // bring the page back from the background host
+        if (autoFloat) return;             // launching straight into the floating window: the page stays out of this Activity
+        fullMode();                        // bring the page back from the background host
         BubbleService.show(false);
         BubbleService.hostWeb(false);
     }

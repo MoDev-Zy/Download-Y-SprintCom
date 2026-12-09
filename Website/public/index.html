@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="/enhance.css?v=1.0.12">
+<link rel="stylesheet" href="/enhance.css?v=1.0.21">
 <style>
 :root{--navy:#06237a;--blue:#0a3fd0;--red:#e8112d;--ink:#050b24;--mute:#b4c1ef;--ok:#2fd27a;--warn:#ffb020;
 --disp:'Barlow Condensed','Arial Narrow',Impact,sans-serif;--body:'Barlow',system-ui,Segoe UI,Roboto,sans-serif}
@@ -1554,9 +1554,8 @@ html[data-theme] .gm.me .gm-b,.gm.me .gm-b{background:var(--pr)!important;border
 #rtBar,#fWx{animation:none!important}
 .fabs,.spd{box-shadow:var(--sh-2)}
 
-/* ---- scrollbars: hidden, scrolling still works ---- */
-*{scrollbar-width:none;-ms-overflow-style:none}
-*::-webkit-scrollbar{width:0;height:0;display:none}
+/* ---- scrollbars ---- */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tx) 28%,transparent) transparent}
 
 
 /* ---- fixes found in review ---- */
@@ -1983,7 +1982,6 @@ html.lite .sxb{animation-duration:.6s!important}
     <label for="rm">Room code</label>
     <div class="rmrow"><input type="text" id="rm" maxlength="30" placeholder="e.g. TEAM-RED" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="jhint" required></div>
     <p class="jh" id="jhint">Use the same room code as your group. Letters, numbers, <b>-</b> or <b>_</b>.</p>
-    <div id="recentWrap" class="recentWrap" hidden></div>
     <button class="btn go" type="submit" id="joinBtn">Join voice</button>
     <button type="button" class="rdrow" id="rdOpen"><span class="disc"><svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span><span><span id="rdl">FM &amp; Music</span><small id="rds">Admin only. Tap to unlock</small></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
     <button type="button" class="lk" id="inst" hidden style="display:none;margin:10px auto 0;color:#9fb6ff;background:none;border:0;text-decoration:underline;font-size:14px;cursor:pointer">Install the app on this phone</button><p id="insth" hidden style="display:none;text-align:center;color:#9aa7d8;font-size:13px;margin-top:10px">On iPhone: tap Share, then Add to Home Screen.</p>
@@ -2196,7 +2194,7 @@ function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#floaters').classList.toggle('on',id==='join');
   $('#nav').classList.toggle('on',id==='room'||id==='map'||id==='chat'||id==='tuning');$('#nI').classList.toggle('on',id==='room');$('#nM').classList.toggle('on',id==='map');$('#nC').classList.toggle('on',id==='chat');$('#nT').classList.toggle('on',id==='tuning');
-  if(id==='tuning'){const f=$('#tuneFrame');if(!f.getAttribute('src'))f.src='/tuning.html?v=1.8.13';else try{f.contentWindow.__sprintSync&&f.contentWindow.__sprintSync()}catch(e){}}
+  if(id==='tuning'){const f=$('#tuneFrame');if(!f.getAttribute('src'))f.src='/tuning.html?v=1.8.12';else try{f.contentWindow.__sprintSync&&f.contentWindow.__sprintSync()}catch(e){}}
   $('#lnav').classList.toggle('on',id==='join'||id==='about');$('#nLb').classList.toggle('on',id==='join');$('#nAb').classList.toggle('on',id==='about');if(id==='about'&&window.aboutPlay)aboutPlay();
   chat.screen=id;if(id==='chat'){chat.unread=0;paintBadge();const l=$('#gml');if(l)l.scrollTop=l.scrollHeight}
   if(id==='map'&&initMap()){map.invalidateSize();startGeo();setTimeout(renderRiders,0)}
@@ -5371,7 +5369,7 @@ j.addEventListener('pointerdown',e=>{if(e.target.closest('input,select,textarea,
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('v15hid',document.hidden));
 </script>
 <script src="/ride-tools.js?v=1.0.1"></script>
-<script src="/lan.js?v=1.6.0"></script>
+<script src="/lan.js?v=1.6.1"></script>
 
 <style id="v18b">
 /* ===== v18b: voice status under room name + delight animations ===== */
@@ -5662,7 +5660,7 @@ html[data-theme=light] .rh>svg{fill:#3b4a86}
 <style id="petronV26Style">
 /* Y-SprintCom v26 — visual refresh only; existing controls and behavior are preserved. */
 :root{--v26-red:#ed1734;--v26-blue:#1760ed;--v26-gold:#ffc94a;--v26-panel:rgba(13,23,58,.88);--v26-line:rgba(255,255,255,.12)}
-#join{padding-left:16px;padding-right:16px;scrollbar-width:none}
+#join{padding-left:16px;padding-right:16px;scrollbar-width:thin;scrollbar-color:#4268c8 transparent}
 #join .card{width:min(460px,100%);padding:clamp(18px,4vw,28px);border:1px solid rgba(255,255,255,.14);background:linear-gradient(155deg,rgba(17,39,103,.97),rgba(7,15,42,.97) 72%);box-shadow:0 24px 70px #0009,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;backdrop-filter:blur(18px)}
 #join .head{position:relative;padding-bottom:0}
 #join .head svg{filter:drop-shadow(0 5px 12px #0008)}
@@ -6121,6 +6119,23 @@ document.addEventListener('visibilitychange',function(){
 .sd-em{text-align:center;padding:26px 10px;color:var(--tx2,#c1ccf3);font-size:14px}
 .sd-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;position:sticky;top:-12px;z-index:2;background:var(--d1,transparent);scrollbar-width:none}.sd-tabs button{flex:none;border:1px solid var(--line,#ffffff2b);background:transparent;color:inherit;border-radius:99px;padding:7px 13px;font:800 12.5px inherit;cursor:pointer}.sd-tabs button.on{background:var(--pb,#2f6bff);border-color:transparent;color:#fff}.sd-pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,monospace;background:#0003;border-radius:10px;padding:10px;margin:0 0 8px;max-height:230px;overflow:auto}.sd-pill{display:inline-block;font-size:10px;color:#fff;border-radius:99px;padding:1px 7px;vertical-align:1px;font-weight:800}
 </style>
+<style id="pbCss">
+#spdDash .pb-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 12px;font-weight:800;font-size:16px}
+#spdDash .pb-b{border:1px solid var(--line,#ffffff2b);background:transparent;color:inherit;border-radius:99px;padding:8px 14px;font:700 13px var(--body,system-ui,sans-serif);cursor:pointer;white-space:nowrap}
+#spdDash .pb-b.on{background:var(--pa,#1f63ff);border-color:transparent;color:#fff}
+#spdDash .pb-info{font-size:13px;line-height:1.6}
+#spdDash .pb-empty{text-align:center;line-height:1.7;padding:26px 14px;font-size:14px}
+#spdDash .pb-r{display:flex;flex-direction:column;gap:10px}
+#spdDash .pb-rt{display:flex;flex-direction:column;gap:2px;font-size:14px;min-width:0}
+#spdDash .pb-ra,#spdDash .pb-ctl,#spdDash .pb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+#spdDash .pb-top{margin:0 0 10px;justify-content:space-between;font-size:14px}
+#spdDash #pbCv{display:block;width:100%;border-radius:16px;touch-action:none}
+#spdDash #pbSeek{flex:1;min-width:90px;accent-color:var(--pa,#1f63ff)}
+#spdDash #pbTm{font-size:12px;font-variant-numeric:tabular-nums;color:var(--tx2,#c1ccf3)}
+#spdDash .pb-ctl select{background:transparent;color:inherit;border:1px solid var(--line,#ffffff2b);border-radius:10px;padding:4px 6px;font:inherit}
+#spdDash .pb-leg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px}
+#spdDash .pb-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+</style>
 <div id="spdDash" role="region" aria-label="Statistics dashboard"></div>
 <script>(()=>{
 const bar=document.getElementById('vwbar'),box=document.getElementById('peers'),dash=document.getElementById('spdDash');
@@ -6277,8 +6292,9 @@ function snap(){const L=[...S.values()].filter(s=>s.n>1);if(!L.length)return nul
   return{id:Date.now(),room:curRoom||'',t:START,dur:Math.round((Date.now()-START)/1000),n:L.length,km:Math.round(L.reduce((a,s)=>a+s.dist,0)),top:d.fast?d.fast.top:0,topN:d.fast?d.fast.name:'',ev:L.reduce((a,s)=>a+s.ev,0),
     r:L.map(s=>({n:s.name,top:s.top,m:Math.round(s.dist),v:s.n?Math.round(s.sum/s.n):0,e:s.ev,g:Math.round(s.gain||0)}))}}
 function saveRide(quiet){const x=snap();if(!x){if(!quiet)tt2('Wala pang ride data');return false}
+  const pk=pbPack();x.trk=0;if(pk.length){try{localStorage.setItem('sprint_trk_'+x.t,JSON.stringify({t:x.t,room:x.room,r:pk}));x.trk=1}catch(_){}}
   const H=LS2.g('sprint_rides',[]),i=H.findIndex(h=>h.t===x.t&&h.room===x.room);if(i>=0){x.id=H[i].id;H[i]=x}else H.unshift(x);
-  LS2.s('sprint_rides',H.slice(0,30));if(!quiet){X.dirty=true;tt2('Na-save sa Ride History ✅')}return true}
+  H.length=Math.min(H.length,30);pbPrune(H);LS2.s('sprint_rides',H);if(!quiet){X.dirty=true;tt2('Na-save sa Ride History ✅')}return true}
 setInterval(()=>{try{saveRide(true)}catch(_){}},60000);addEventListener('pagehide',()=>{try{saveRide(true)}catch(_){}});
 
 /* ---------- helpers ---------- */
@@ -6455,11 +6471,69 @@ dash.addEventListener('change',e=>{const s=e.target.closest('select[data-x]');if
   if(f.size>8e6){tt2('Masyadong malaki ang file (max 8 MB)');return}
   const r=new FileReader();r.onerror=()=>tt2('Hindi mabasa ang file');r.onload=()=>{const t=String(r.result||'');if(k==='gpx')impGpx(t,f.name.replace(/\.[^.]+$/,''));else if(k==='roster')impRoster(t);else restoreJson(t)};r.readAsText(f)});
 
+/* ===================== Ride Playback (this replaces all the old statistics tabs) ===================== */
+const PB_COL=['#ff4d63','#4d8dff','#2fd27a','#ffb020','#a78bfa','#22d3ee','#f472b6','#cbd5e1'];
+let pbSig='',pbCur=null,pbRaf=0,pbPlaying=false,pbT=0,pbLast=0,pbSpd=20;
+function pbPack(){const o=[];Object.entries(X.trk).forEach(([id,a])=>{if(!a||a.length<2)return;const s=S.get(id),st=Math.max(1,Math.ceil(a.length/500)),p=[];
+  for(let i=0;i<a.length;i+=st){const q=a[i];p.push([+q[0].toFixed(5),+q[1].toFixed(5),Math.round((q[3]-START)/1000)])}
+  const l=a[a.length-1],lt=Math.round((l[3]-START)/1000);if(p[p.length-1][2]!==lt)p.push([+l[0].toFixed(5),+l[1].toFixed(5),lt]);
+  o.push({n:(s&&s.name)||'Rider',p})});return o}
+function pbPrune(H){const keep=new Set(H.filter(h=>h.trk).slice(0,15).map(h=>String(h.t)));H.forEach(h=>{if(h.trk&&!keep.has(String(h.t)))h.trk=0});
+  try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('sprint_trk_')===0&&!keep.has(k.slice(11)))localStorage.removeItem(k)}}catch(_){}}
+function pbLoad(t){try{return JSON.parse(localStorage.getItem('sprint_trk_'+t)||'null')}catch(_){return null}}
+const pbDate=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(_){return''}};
+const pbClock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+function pbGpx(d){const e=s=>String(s).replace(/[<>&"]/g,'');let o='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Y-SprintCom" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>'+e('Y-SprintCom '+(d.room||''))+'</name></metadata>\n';
+  d.r.forEach(r=>{o+='<trk><name>'+e(r.n)+'</name><trkseg>\n'+r.p.map(q=>'<trkpt lat="'+q[0]+'" lon="'+q[1]+'"><time>'+new Date(d.t+q[2]*1000).toISOString()+'</time></trkpt>').join('\n')+'\n</trkseg></trk>\n'});return o+'</gpx>'}
+function pbList(){
+  const H=LS2.g('sprint_rides',[]).filter(h=>h&&h.trk),sig=H.map(h=>h.t+':'+h.dur+':'+h.km).join('|'),L=dash.querySelector('#pbList');
+  if(!L||(sig===pbSig&&L.dataset.on))return;pbSig=sig;L.dataset.on='1';
+  L.innerHTML=H.length?H.map(h=>`<div class="sd-c pb-r"><div class="pb-rt"><b>🎬 ${esc(pbDate(h.t))}</b><small>${esc(h.room||'')} · ${h.n} rider · ${fk(h.km)} · ${fd(h.dur)}</small></div><div class="pb-ra"><button type="button" class="pb-b on" data-pb="play" data-k="${h.t}">▶ Playback</button><button type="button" class="pb-b" data-pb="gpx" data-k="${h.t}">⬇ GPX</button><button type="button" class="pb-b" data-pb="del" data-k="${h.t}">🗑</button></div></div>`).join(''):
+  '<div class="sd-c pb-empty">🎬 Wala pang recording.<br>Mag-ride muna na naka-on ang location sharing.</div>'}
+function pbSize(){const c=dash.querySelector('#pbCv');if(!c||!pbCur)return;const w=Math.max(200,c.clientWidth||300),h=Math.round(w*.66),r=Math.min(2,window.devicePixelRatio||1);
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}c.style.height=h+'px';pbDraw()}
+function pbPos(p,t){if(t<=p[0][2])return[p[0][0],p[0][1]];for(let i=1;i<p.length;i++){if(t<=p[i][2]){const a=p[i-1],b=p[i],k=b[2]>a[2]?(t-a[2])/(b[2]-a[2]):1;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}}const l=p[p.length-1];return[l[0],l[1]]}
+function pbDraw(){const c=dash.querySelector('#pbCv');if(!c||!pbCur)return;const g=c.getContext('2d'),W=c.width,Hh=c.height,r=W/Math.max(1,c.clientWidth),P=pbCur,pad=26*r;
+  const w=(P.lo1-P.lo0)*P.ca,h=P.la1-P.la0,sc=Math.min((W-2*pad)/Math.max(w,1e-6),(Hh-2*pad)/Math.max(h,1e-6)),ox=(W-w*sc)/2,oy=(Hh-h*sc)/2;
+  const X_=lo=>ox+(lo-P.lo0)*P.ca*sc,Y_=la=>oy+(P.la1-la)*sc;
+  g.clearRect(0,0,W,Hh);g.fillStyle='#0b1233';g.fillRect(0,0,W,Hh);g.strokeStyle='#ffffff10';g.lineWidth=1;
+  for(let x=0;x<W;x+=48*r){g.beginPath();g.moveTo(x,0);g.lineTo(x,Hh);g.stroke()}for(let y=0;y<Hh;y+=48*r){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.lineCap='round';g.lineJoin='round';
+  P.d.r.forEach((rd,i)=>{const col=PB_COL[i%PB_COL.length],p=rd.p;
+    g.strokeStyle=col+'44';g.lineWidth=3*r;g.beginPath();p.forEach((q,j)=>j?g.lineTo(X_(q[1]),Y_(q[0])):g.moveTo(X_(q[1]),Y_(q[0])));g.stroke();
+    g.strokeStyle=col;g.lineWidth=4*r;g.beginPath();g.moveTo(X_(p[0][1]),Y_(p[0][0]));for(let j=1;j<p.length&&p[j][2]<=pbT;j++)g.lineTo(X_(p[j][1]),Y_(p[j][0]));const cu=pbPos(p,pbT);g.lineTo(X_(cu[1]),Y_(cu[0]));g.stroke();
+    g.fillStyle='#fff';g.beginPath();g.arc(X_(p[0][1]),Y_(p[0][0]),4*r,0,7);g.fill();
+    const x=X_(cu[1]),y=Y_(cu[0]);g.fillStyle=col;g.strokeStyle='#fff';g.lineWidth=2.5*r;g.beginPath();g.arc(x,y,7*r,0,7);g.fill();g.stroke();
+    g.font='700 '+(12*r)+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=3*r;g.strokeStyle='#0b1233';g.fillStyle='#fff';const lb=String(rd.n).replace(/^#\d+\s*/,'').slice(0,12);g.strokeText(lb,x,y-12*r);g.fillText(lb,x,y-12*r)});
+  const sk=dash.querySelector('#pbSeek'),tm=dash.querySelector('#pbTm');if(sk&&document.activeElement!==sk)sk.value=Math.round(pbT);if(tm)tm.textContent=pbClock(pbT)+' / '+pbClock(P.T)}
+function pbSetPP(){const b=dash.querySelector('#pbPP');if(b)b.textContent=pbPlaying?'⏸':'▶'}
+function pbTick(ts){if(!pbPlaying||!pbCur){pbRaf=0;return}
+  if(document.hidden||!dash.classList.contains('on')){pbPlaying=false;pbSetPP();pbRaf=0;return}
+  const dt=pbLast?Math.min(.1,(ts-pbLast)/1000):0;pbLast=ts;pbT+=dt*pbSpd;if(pbT>=pbCur.T){pbT=pbCur.T;pbPlaying=false;pbSetPP()}
+  pbDraw();pbRaf=pbPlaying?requestAnimationFrame(pbTick):0}
+function pbPlay(on){pbPlaying=on;pbSetPP();if(on){if(pbT>=pbCur.T)pbT=0;pbLast=0;if(!pbRaf)pbRaf=requestAnimationFrame(pbTick)}}
+function pbOpen(t){const d=pbLoad(t);if(!d||!d.r||!d.r.length){tt2('Walang track ang ride na ito');return}
+  let la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9,T=1;d.r.forEach(r=>r.p.forEach(q=>{la0=Math.min(la0,q[0]);la1=Math.max(la1,q[0]);lo0=Math.min(lo0,q[1]);lo1=Math.max(lo1,q[1]);T=Math.max(T,q[2])}));
+  pbCur={d,T,la0,la1,lo0,lo1,ca:Math.cos((la0+la1)/2*Math.PI/180)};pbSpd=[1,5,20,60,120,300].find(v=>T/v<=60)||300;pbT=0;pbPlaying=false;
+  const V=dash.querySelector('#pbView');V.innerHTML=`<div class="pb-top"><button type="button" class="pb-b" data-pb="back">← Balik</button><b>🎬 ${esc(pbDate(d.t))}</b></div>
+<div class="pb-ctl"><button type="button" class="pb-b on" id="pbPP" data-pb="pp">▶</button><input type="range" id="pbSeek" min="0" max="${T}" step="1" value="0" aria-label="Playback"><span id="pbTm"></span></div>
+<canvas id="pbCv"></canvas>
+<div class="pb-ctl"><label>Bilis <select id="pbSp">${[1,5,20,60,120,300].map(v=>`<option value="${v}"${v===pbSpd?' selected':''}>${v}×</option>`).join('')}</select></label><span class="pb-leg">${d.r.map((r,i)=>`<i style="background:${PB_COL[i%PB_COL.length]}"></i>${esc(String(r.n).replace(/^#\d+\s*/,'').slice(0,14))}`).join(' ')}</span></div>
+<div class="pb-ra"><button type="button" class="pb-b" data-pb="gpx" data-k="${t}">⬇ GPX</button><button type="button" class="pb-b" data-pb="del" data-k="${t}">🗑 Burahin</button></div>`;
+  dash.querySelector('#pbRoot').hidden=true;V.hidden=false;dash.scrollTop=0;requestAnimationFrame(pbSize)}
+function pbClose(){pbPlaying=false;if(pbRaf){cancelAnimationFrame(pbRaf);pbRaf=0}pbCur=null;const V=dash.querySelector('#pbView');if(V){V.hidden=true;V.innerHTML=''}const R=dash.querySelector('#pbRoot');if(R)R.hidden=false;pbSig='';pbList()}
+dash.addEventListener('click',e=>{const b=e.target.closest('button[data-pb]');if(!b)return;const a=b.dataset.pb,k=b.dataset.k;
+  if(a==='save'){saveRide(false);pbSig='';pbList()}
+  else if(a==='play')pbOpen(k)
+  else if(a==='back')pbClose()
+  else if(a==='pp'){if(pbCur)pbPlay(!pbPlaying)}
+  else if(a==='gpx'){const d=pbLoad(k);if(!d){tt2('Walang track ang ride na ito');return}dl('sprint-ride-'+new Date(+k).toISOString().slice(0,10)+'.gpx','application/gpx+xml',pbGpx(d))}
+  else if(a==='del'){if(!confirm('Burahin ang recording na ito?'))return;const H=LS2.g('sprint_rides',[]);H.forEach(h=>{if(String(h.t)===String(k))h.trk=0});LS2.s('sprint_rides',H);try{localStorage.removeItem('sprint_trk_'+k)}catch(_){}if(pbCur)pbClose();else{pbSig='';pbList()}}});
+dash.addEventListener('input',e=>{if(!pbCur)return;if(e.target.id==='pbSeek'){pbT=+e.target.value;pbDraw()}else if(e.target.id==='pbSp')pbSpd=+e.target.value});
+addEventListener('resize',()=>{if(pbCur)pbSize()});
 function renderAll(){
-  if(!dash.querySelector('#sdTabs'))dash.innerHTML='<div class="sd-tabs" id="sdTabs">'+TABS.map(([k,t])=>`<button type="button" data-t="${k}">${t}</button>`).join('')+'</div><div id="sdBody"></div>';
-  dash.querySelectorAll('#sdTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  host=dash.querySelector('#sdBody');if(tab==='rp'&&host.dataset.k==='rp'&&Date.now()-rpT<5000)return;if(tab==='ex'&&host.dataset.k==='ex'&&!X.dirty)return;X.dirty=false;rpT=Date.now();({ov:ovR,sp:render,rd:rdR,gp:gpR,sf:sfR,nw:nwR,ac:acR,rp:rpR,ex:exR})[tab]();host.dataset.k=tab;
-}
+  if(!dash.querySelector('#pbRoot')){dash.innerHTML='<div id="pbRoot"><div class="pb-h"><span>🎬 Ride Playback</span><button type="button" class="pb-b on" data-pb="save">💾 I-save ngayon</button></div><div class="sd-c pb-info">Automatic na nire-record ang GPS track habang naka-on ang location sharing. Piliin ang isang ride para panoorin ang playback, i-download ang GPX, o burahin ito.</div><div id="pbList"></div></div><div id="pbView" hidden></div>';pbSig=''}
+  if(pbCur)return;pbList()}
 dash.addEventListener('click',e=>{const ab=e.target.closest('button[data-a]');if(ab){const a=ab.dataset.a,tx=rpText();if(!tx){tt2('Wala pang data');return}
     if(a==='copy'){(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>tt2('Nakopya na ✅')).catch(()=>{prompt('Kopyahin:',tx)})}
     else if(a==='share'){navigator.share&&navigator.share({text:tx}).catch(()=>{})}
@@ -6484,7 +6558,6 @@ html.glove #jf input,html.glove #jf select,html.glove #jf .lfc,html.glove #jf .l
 
 #jf .rmrow{display:flex;gap:8px}#jf .rmrow input{flex:1;min-width:0}
 .lfi{flex:none;width:52px;border-radius:14px;border:2px solid #ffffff30;background:rgba(255,255,255,.06);color:#fff;font-size:22px;cursor:pointer}
-#rcnt{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;margin:8px 0 0;scrollbar-width:none}#rcnt:empty{display:none}#rcnt .lfc{margin:0;flex:none}
 #jf .lfn:empty{display:none}
 .lfs{display:flex;gap:8px;margin-top:10px}.lfs .lfb{margin:0;flex:1;padding:12px 6px;font-size:14px}
 #lfmo{display:none}.lfm .lfb{margin:0 0 10px}.lfm .lfc{margin:0 8px 8px 0}.lfm label{display:block;margin:4px 0 6px;color:#cfd9ff;font-size:14px}
@@ -6548,15 +6621,14 @@ html[data-theme=light] #join .me-prev .rpm button.on{border-color:#0b1b4d}
 <script id="loginPlus">
 (()=>{
 const $=s=>document.querySelector(s),LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}return''};
-const DEF={downloadApp:1,updateApp:1,apkUrl:'',apkVer:0,apkName:'',apkNotes:'',randomNumber:1,recentRooms:1,listener:1,preRide:1,roles:1,roomPreview:1,qrScan:1,gloveMode:1,forgetMe:1,locConsent:1,reserved:1,welcome:'',reservedNames:'admin,mod,moderator,sprint'};
-const LABELS={downloadApp:['📲','Download app button','Button para i-download ang Android APK (sa browser)'],updateApp:['🔄','Update app button','Lalabas sa loob ng Android app para mag-update sa bagong APK'],randomNumber:['🎲','Random free number','Isang tap para sa libreng rider number'],recentRooms:['🕘','Recent rooms','Mga huling room na ginamit'],listener:['🎧','Join as listener','Pasok kahit walang mic'],preRide:['✅','Pre-ride check','Mic, GPS at notification test'],roles:['🏁','Rider role','Leader, Sweeper, Marshal badge'],roomPreview:['👥','Room preview','Bilang ng riders at welcome message ng room'],qrScan:['📷','Scan room QR','Scan ng QR para sa room code'],gloveMode:['🧤','Glove mode','Mas malalaking button'],forgetMe:['🗑️','Forget me','Burahin ang naka-save sa phone'],locConsent:['📍','Location consent','Checkbox bago ibahagi ang lokasyon'],reserved:['⛔','Reserved names','Harangin ang Admin/Mod na pangalan']};
+const DEF={downloadApp:1,updateApp:1,apkUrl:'',apkVer:0,apkName:'',apkNotes:'',randomNumber:1,listener:1,preRide:1,roles:1,roomPreview:1,qrScan:1,gloveMode:1,forgetMe:1,reserved:1,welcome:'',reservedNames:'admin,mod,moderator,sprint'};
+const LABELS={downloadApp:['📲','Download app button','Button para i-download ang Android APK (sa browser)'],updateApp:['🔄','Update app button','Lalabas sa loob ng Android app para mag-update sa bagong APK'],randomNumber:['🎲','Random free number','Isang tap para sa libreng rider number'],listener:['🎧','Join as listener','Pasok kahit walang mic'],preRide:['✅','Pre-ride check','Mic, GPS at notification test'],roles:['🏁','Rider role','Leader, Sweeper, Marshal badge'],roomPreview:['👥','Room preview','Welcome message ng room (wala nang bilang ng riders)'],qrScan:['📷','Scan room QR','Scan ng QR para sa room code'],gloveMode:['🧤','Glove mode','Mas malalaking button'],forgetMe:['🗑️','Forget me','Burahin ang naka-save sa phone'],reserved:['⛔','Reserved names','Harangin ang Admin/Mod na pangalan']};
 const ROLE=/\s*[🏁🧹🦺]$/u,CODE=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,30),fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
 let CFG={...DEF},LISTEN=0,LST=0;
 
 /* ---------- rider lobby ---------- */
 function mk(k,h,tag,cls){const d=document.createElement(tag||'div');d.dataset.lf=k;if(cls)d.className=cls;if(tag==='button')d.type='button';d.innerHTML=h;return d}
 function apply(){document.querySelectorAll('[data-lf]').forEach(e=>{e.style.display=CFG[e.dataset.lf]?'':'none'});const s2=$('#lfs');if(s2)s2.style.display=(CFG.listener||CFG.preRide||CFG.roles||CFG.gloveMode||CFG.forgetMe)?'':'none';const m2=$('#lfmore');if(m2)m2.style.display=(CFG.preRide||CFG.roles||CFG.gloveMode||CFG.forgetMe)?'':'none';const w=$('#lfw');if(w){w.textContent=CFG.welcome||'';w.style.display=CFG.welcome?'':'none'}}
-function recent(){const h=$('#rcnt');if(!h)return;let l=[];try{l=JSON.parse(LS('sprint_recent')||'[]')}catch{}h.innerHTML='';l.forEach(r=>{const b=mk('recentRooms',r,'button','lfc');b.onclick=()=>{$('#rm').value=r;fire($('#rm'),'input')};h.appendChild(b)})}
 async function rnd(){const room=CODE($('#rm').value);let t='';for(let i=0;i<6;i++){t=String(1+Math.floor(Math.random()*1000)).padStart(4,'0');if(!room)break;try{const j=await(await fetch('/check?room='+encodeURIComponent(room)+'&tag='+t,{cache:'no-store'})).json();if(!j.taken)break}catch{break}}const s=$('#tg');s.value=t;fire(s,'change')}
 function overlay(html){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(3,8,24,.88);display:flex;align-items:center;justify-content:center;padding:18px';o.innerHTML='<div style="width:100%;max-width:380px;background:#0d1a38;border:1px solid #2a4399;border-radius:20px;padding:20px;color:#e6ecff">'+html+'<button type="button" class="lfb ox">Close</button></div>';o.querySelector('.ox').onclick=()=>o.remove();document.body.appendChild(o);return o}
 function pre(){const o=overlay('<h3 style="margin:0 0 10px">✅ Pre-ride check</h3><div class="pl"></div><div class="lfn" style="margin-top:12px">Tip: itakda ang Battery ng browser/app sa Unrestricted para hindi mamatay kapag naka-lock ang screen.</div>'),L=o.querySelector('.pl');
@@ -6573,9 +6645,8 @@ async function qr(){if(!('BarcodeDetector'in window)){alert('Hindi supported ng 
 function block(e,m){e.preventDefault();e.stopImmediatePropagation();LISTEN=0;$('#err').textContent=m}
 function onSubmit(e){const nm=$('#nm'),base=nm.value.replace(ROLE,'').trim();
  if(CFG.reserved){const n=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');if(CFG.reservedNames.split(',').map(n).filter(Boolean).includes(n(base)))return block(e,'Reserved ang pangalang ito. Pumili ng ibang pangalan.')}
- if(CFG.locConsent&&!$('#lcc').checked)return block(e,'I-check muna ang location consent.');
- const r=CFG.roles?$('#rl').value:'';LS('sprint_role',r);nm.value=r?base.slice(0,13)+' '+r:base;LS('sprint_loc_ok',CFG.locConsent?'1':'');
- LISTEN=LST?1:0;const room=CODE($('#rm').value);if(room.length>=3){let l=[];try{l=JSON.parse(LS('sprint_recent')||'[]')}catch{}l=[room,...l.filter(x=>x!==room)].slice(0,5);LS('sprint_recent',JSON.stringify(l))}}
+  const r=CFG.roles?$('#rl').value:'';LS('sprint_role',r);nm.value=r?base.slice(0,13)+' '+r:base;
+ LISTEN=LST?1:0}
 async function init(){
  try{CFG={...DEF,...await(await fetch('/login-config',{cache:'no-store'})).json()}}catch{}
  const nrow=$('.nrow'),rmrow=$('.rmrow'),go=$('button.btn.go'),form=$('#jf');if(!nrow||!rmrow||!go||!form)return;
@@ -6588,9 +6659,8 @@ async function init(){
  const w=document.createElement('div');w.id='lfw';w.className='lfw';form.querySelector('label[for=nm]').before(w);
  const rb=mk('randomNumber','🎲','button','lfi');rb.title='Random free number';rb.setAttribute('aria-label','Random free number');rb.onclick=rnd;/* hidden for now: nrow.append(rb) */;
  const qb=mk('qrScan','📷','button','lfi');qb.title='Scan room QR';qb.setAttribute('aria-label','Scan room QR');qb.onclick=qr;/* hidden for now: rmrow.append(qb) */;
- const rc=document.createElement('div');rc.id='rcnt';rmrow.after(rc);
- const pv=mk('roomPreview','','div','lfn');pv.id='rpv';rc.after(pv);
- const lc=mk('locConsent','<label style="display:flex;gap:10px;align-items:center;font-size:13px;color:#cfd9ff;margin:8px 0 6px"><input type="checkbox" id="lcc" style="width:20px;height:20px;flex:none"><span>📍 Payag akong ibahagi ang lokasyon ko</span></label>');go.before(lc);
+ const pv=mk('roomPreview','','div','lfn');pv.id='rpv';rmrow.after(pv);
+ 
  const pb=mk('preRide','✅ Pre-ride check','button','lfb');pb.onclick=pre;
  const RLS=[['','🏍️','Rider','#2f6bff','Rider'],['🏁','🏁','Ride Leader','#e8112d','Leader'],['🧹','🧹','Sweeper','#f59e0b','Sweeper'],['🦺','🦺','Marshal','#22c55e','Marshal']];
  const rl=mk('roles','<select id="rl" hidden tabindex="-1" aria-hidden="true">'+RLS.map(r=>'<option value="'+r[0]+'">'+r[2]+'</option>').join('')+'</select><button type="button" class="rpb" aria-haspopup="true" aria-expanded="false"></button><span class="rpt" aria-hidden="true"></span><div class="rpm" role="menu" hidden>'+RLS.map((r,i)=>'<button type="button" role="menuitem" data-i="'+i+'" title="'+r[2]+'" aria-label="'+r[2]+'"><span class="ri">'+r[1]+'</span><span class="rn">'+r[4]+'</span></button>').join('')+'</div>','div','rpk');
@@ -6603,11 +6673,11 @@ async function init(){
  const gb=mk('gloveMode','🧤 Glove mode','button','lfc'),fb=mk('forgetMe','🗑️ Forget me on this device','button','lfc');
  const gl=()=>{const on=LS('sprint_glove')==='1';document.documentElement.classList.toggle('glove',on);gb.textContent='🧤 Glove mode: '+(on?'ON':'OFF')};gb.onclick=()=>{LS('sprint_glove',LS('sprint_glove')==='1'?'0':'1');gl()};gl();
  fb.onclick=()=>{if(!confirm('Buburahin ang pangalan, number at rooms na naka-save sa phone na ito. Tuloy?'))return;try{Object.keys(localStorage).filter(k=>k.startsWith('sprint_')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch{}location.reload()};
- const nm=$('#nm'),rs=LS('sprint_role');if(ROLE.test(nm.value)){nm.value=nm.value.replace(ROLE,'');fire(nm,'input')}if(rs&&$('#rl')){$('#rl').value=rs;rl.sync()}if(LS('sprint_loc_ok')==='1')$('#lcc').checked=true;
+ const nm=$('#nm'),rs=LS('sprint_role');if(ROLE.test(nm.value)){nm.value=nm.value.replace(ROLE,'');fire(nm,'input')}if(rs&&$('#rl')){$('#rl').value=rs;rl.sync()}LS('sprint_recent',null);LS('sprint_loc_ok',null);
  form.addEventListener('submit',onSubmit,true);
- let pt;$('#rm').addEventListener('input',()=>{clearTimeout(pt);pv.textContent='';pt=setTimeout(async()=>{const r=CODE($('#rm').value);if(r.length<3||!CFG.roomPreview)return;try{const j=await(await fetch('/room-info?room='+encodeURIComponent(r),{cache:'no-store'})).json();if(j.live!==undefined)pv.textContent='👥 '+j.live+' rider'+(j.live===1?'':'s')+' online'+(j.welcome?' · '+j.welcome:'')}catch{}},500)});
+ let pt;$('#rm').addEventListener('input',()=>{clearTimeout(pt);pv.textContent='';pt=setTimeout(async()=>{const r=CODE($('#rm').value);if(r.length<3||!CFG.roomPreview)return;try{const j=await(await fetch('/room-info?room='+encodeURIComponent(r),{cache:'no-store'})).json();pv.textContent=j.welcome||''}catch{}},500)});
  const md=navigator.mediaDevices;if(md&&md.getUserMedia){const orig=md.getUserMedia.bind(md);md.getUserMedia=async c=>{if(LISTEN&&c&&c.audio){const ac=new(window.AudioContext||window.webkitAudioContext)();return ac.createMediaStreamDestination().stream}return orig(c)}}
- recent();apply();if($('#rm').value)fire($('#rm'),'input')}
+ apply();if($('#rm').value)fire($('#rm'),'input')}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ---------- admin dashboard: Login tab ---------- */
@@ -6672,9 +6742,8 @@ setInterval(function(){
 </script>
 
 <style id="lightfix135">
-/* v1.3.5 light theme: the login extras (location consent, Listener / More options, recent rooms, room preview) were styled with
+/* v1.3.5 light theme: the login extras (Listener / More options, room preview) were styled with
    pale colours meant for the dark theme and became unreadable on a light background. Scoped to #jf so the dark pop-up panels keep their look. */
-html[data-theme=light] #jf [data-lf=locConsent] label,html[data-theme=light] #jf [data-lf=locConsent] span{color:#0b1b4d!important}
 html[data-theme=light] #jf .lfb{background:#fff;color:#0b1b4d;border:1.5px solid #0b1b4d33;box-shadow:0 2px 8px #1b2a6b14}
 html[data-theme=light] #jf .lfc{background:#fff;color:#0b1b4d;border:1px solid #0b1b4d33}
 html[data-theme=light] #jf .lfn{color:#3a4a7c}
@@ -7874,4 +7943,4 @@ html[data-theme=light] #bcov[data-style=neon] .bf button{color:var(--bc2)}
     try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){navigator.serviceWorker.ready.then(r=>r.showNotification(t[1],{body:d.text,tag:'bcast',icon:'/icon-192.png',badge:'/icon-192.png',requireInteraction:d.level==='urgent'})).catch(()=>{})}}catch{}};
 })();
 </script>
-<script defer src="/enhance.js?v=1.0.1"></script>
+<script defer src="/enhance.js?v=1.0.7"></script>

@@ -34,6 +34,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:theme="@style/AppTheme.Float"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"

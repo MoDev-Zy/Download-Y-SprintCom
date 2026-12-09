@@ -16,9 +16,18 @@ import android.content.Intent;
 import android.content.MutableContextWrapper;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Outline;
+import android.graphics.Typeface;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -32,6 +41,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -41,27 +51,43 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Floating "chat head" with the app logo: drag it, tap = open the app, long-press = mic on/off.
- *  The ring color + small badge show the mic state (blue = not in a room, green = live, red = muted). */
+/** Messenger-style floating "chat head" with the app logo.
+ *  Drag it (it springs to the nearest edge), drop it on the X to hide it. Tap = the whole app opens in a floating window
+ *  next to the head (not full screen); tap the head again, the "-" button or outside the window to fold it back.
+ *  The "\u22EE" button in the window's title bar opens a dropdown: full screen, mute/unmute, fold, hide head, close app.
+ *  Long-press = mic on/off. The ring color + small badge show the mic state (blue = not in a room, green = live, red = muted);
+ *  the red badge on top shows unread group-chat messages. */
 public class BubbleService extends Service {
     static BubbleService inst;
     private static final String ACT_MIC = "ph.sprint.intercom.MIC", ACT_EXIT = "ph.sprint.intercom.EXIT";
     static final String JS = "(function(){var r=document.getElementById('room'),t=document.getElementById('talk');"
         + "if(!r||!t||!r.classList.contains('on'))return 'off';return t.classList.contains('live')?'live':'muted'})()";
+    static final String JS_BOTH = "(function(){var s='off';try{var r=document.getElementById('room'),t=document.getElementById('talk');"
+        + "if(r&&t&&r.classList.contains('on'))s=t.classList.contains('live')?'live':'muted'}catch(e){}"
+        + "var u=0;try{u=chat.unread|0}catch(e){}return s+'|'+u})()";
+    static final String JS_UNREAD = "(function(){try{return chat.unread|0}catch(e){return 0}})()";
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private WindowManager wm;
     private FrameLayout bubble;
-    private TextView badge;
+    private StatusBadge badge;          // mic state badge (vector drawn, no emoji)
     private ImageView logo;
+    private FrameLayout head;           // the round head: colored status ring + logo
+    private View ripple;                // soft ring that expands while the mic is live
     private ObjectAnimator pulse;
+    private View winDot;                // status dot in the window title bar
+    private View menuView;              // dropdown menu of the floating window
+    private boolean confirmExit;
     private PowerManager.WakeLock wl;
     private MediaSession ms;
     private WindowManager.LayoutParams lp;
@@ -71,6 +97,17 @@ public class BubbleService extends Service {
     private LocationManager lm;      // native GPS while the rider is in a room (feeds the page even when the page is hidden)
     private int size;
     private String state = "";
+    private TextView unreadBadge;
+    private int unread;
+    private boolean winOn;                  // the app is open in the floating window
+    private LinearLayout winHead;           // little title bar of that window
+    private WindowManager.LayoutParams hlp; // layout of the host window: 1x1 when folded, the floating window when open
+    private int preX, preY;                 // where the head was before the window opened
+    private long winClosedAt;
+    private boolean pendingWin;
+    private FrameLayout target;                 // "X" drop zone shown while dragging the head
+    private WindowManager.LayoutParams tlp;
+    private boolean targetOn;
 
     static void start(Context c) {
         if (inst != null) return;
@@ -92,6 +129,17 @@ public class BubbleService extends Service {
         if (s != null) s.h.post(() -> { if (on) s.parkWeb(); else s.unparkWeb(); });
     }
 
+    // the next time the page is parked (app sent to the background), also open the floating window
+    static void openWindowOnPark() {
+        final BubbleService s = inst;
+        if (s == null) return;
+        s.h.post(() -> {
+            s.pendingWin = true;
+            if (s.hostAttached && !s.winOn)   // the page is already parked (app was running): open the window now
+                s.h.postDelayed(() -> { if (s.attached && s.hostAttached && !s.winOn) { s.pendingWin = false; s.expandWin(); } }, 150);
+        });
+    }
+
     static void show(final boolean on) {
         final BubbleService s = inst;
         if (s != null) s.h.post(() -> s.setShown(on));
@@ -103,20 +151,51 @@ public class BubbleService extends Service {
         super.onCreate();
         inst = this;
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        size = dp(64);
+        size = dp(72);                                   // window = head + room for the live ripple and the badges
+        final int headD = dp(58);
         bubble = new FrameLayout(this);
-        bubble.setElevation(dp(6));
+        ripple = new View(this);
+        GradientDrawable rg = new GradientDrawable();
+        rg.setShape(GradientDrawable.OVAL);
+        rg.setColor(Color.TRANSPARENT);
+        rg.setStroke(dp(3), 0xFF1DB954);
+        ripple.setBackground(rg);
+        ripple.setVisibility(View.GONE);
+        bubble.addView(ripple, new FrameLayout.LayoutParams(headD, headD, Gravity.CENTER));
+        head = new FrameLayout(this);
+        head.setElevation(dp(5));
+        head.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        bubble.addView(head, new FrameLayout.LayoutParams(headD, headD, Gravity.CENTER));
         logo = new ImageView(this);
         logo.setImageResource(R.drawable.bubble_logo);   // the app's own logo
-        logo.setScaleType(ImageView.ScaleType.FIT_XY);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        GradientDrawable lbg = new GradientDrawable();    // white disc behind the logo = clean gap between ring and logo
+        lbg.setShape(GradientDrawable.OVAL);
+        lbg.setColor(Color.WHITE);
+        logo.setBackground(lbg);
+        logo.setClipToOutline(true);
+        logo.setOutlineProvider(oval());
         int ring = dp(4);
-        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(size - 2 * ring, size - 2 * ring, Gravity.CENTER);
-        bubble.addView(logo, ll);
-        badge = new TextView(this);
-        badge.setGravity(Gravity.CENTER);
-        badge.setTextSize(11);
-        badge.setTextColor(Color.WHITE);
-        bubble.addView(badge, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.BOTTOM | Gravity.END));
+        head.addView(logo, new FrameLayout.LayoutParams(headD - 2 * ring, headD - 2 * ring, Gravity.CENTER));
+        badge = new StatusBadge(this);
+        badge.setVisibility(View.GONE);
+        bubble.addView(badge, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.BOTTOM | Gravity.END));
+        unreadBadge = new TextView(this);          // red unread counter (top-right), like Messenger
+        unreadBadge.setGravity(Gravity.CENTER);
+        unreadBadge.setTextSize(11);
+        unreadBadge.setTextColor(Color.WHITE);
+        unreadBadge.setTypeface(null, Typeface.BOLD);
+        unreadBadge.setIncludeFontPadding(false);
+        unreadBadge.setMinWidth(dp(20));
+        unreadBadge.setPadding(dp(5), 0, dp(5), 0);
+        unreadBadge.setVisibility(View.GONE);
+        GradientDrawable ub = new GradientDrawable();
+        ub.setShape(GradientDrawable.RECTANGLE);
+        ub.setCornerRadius(dp(10));
+        ub.setColor(0xFFE8112D);
+        ub.setStroke(dp(2), Color.WHITE);
+        unreadBadge.setBackground(ub);
+        bubble.addView(unreadBadge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(20), Gravity.TOP | Gravity.END));
         lp = new WindowManager.LayoutParams(size, size,
             Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
@@ -156,6 +235,8 @@ public class BubbleService extends Service {
         if (wl != null && wl.isHeld()) wl.release();
         stopGps();
         unparkWeb();
+        collapseWin(false);
+        if (targetOn) { targetOn = false; try { wm.removeView(target); } catch (Exception e) { } }
         setShown(false);
         inst = null;
         super.onDestroy();
@@ -237,32 +318,34 @@ public class BubbleService extends Service {
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    // green ring "breathes" while the mic is live
+    // soft green ripple expands from the head while the mic is live (GPU-only: scale + alpha, no relayout)
     private void startPulse() {
         if (pulse == null) {
-            pulse = ObjectAnimator.ofPropertyValuesHolder(logo,
-                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.07f),
-                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.07f));
-            pulse.setDuration(700);
+            pulse = ObjectAnimator.ofPropertyValuesHolder(ripple,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.2f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.2f),
+                PropertyValuesHolder.ofFloat(View.ALPHA, 0.7f, 0f));
+            pulse.setDuration(1300);
+            pulse.setInterpolator(new DecelerateInterpolator());
             pulse.setRepeatCount(ObjectAnimator.INFINITE);
-            pulse.setRepeatMode(ObjectAnimator.REVERSE);
+            pulse.setRepeatMode(ObjectAnimator.RESTART);
         }
+        ripple.setVisibility(View.VISIBLE);
+        ripple.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (!pulse.isStarted()) pulse.start();
     }
 
     private void stopPulse() {
         if (pulse != null) pulse.cancel();
-        if (logo != null) { logo.setScaleX(1f); logo.setScaleY(1f); }
+        if (ripple != null) { ripple.setVisibility(View.GONE); ripple.setLayerType(View.LAYER_TYPE_NONE, null); }
     }
 
     // every 1.5 s: ask the page whether the mic is live / muted / not in a room, and recolor the bubble
     private final Runnable poll = new Runnable() {
         @Override public void run() {
-            if (attached && MainActivity.web != null) {
-                MainActivity.web.evaluateJavascript(JS, v -> { if (v != null) paint(v.replace("\"", "")); });
-            }
+            readState();
             if (MainActivity.inRoomNow) startGps(); else stopGps();   // GPS only while riding (in a room)
-            h.postDelayed(this, 1500);
+            h.postDelayed(this, (MainActivity.inRoomNow || winOn) ? 1500 : 3000);   // idle (not in a room, folded): check less often
         }
     };
 
@@ -272,21 +355,72 @@ public class BubbleService extends Service {
         boolean inRoom = st.equals("live") || st.equals("muted");
         MainActivity.inRoomNow = inRoom;
         int col = st.equals("live") ? 0xFF1DB954 : st.equals("muted") ? 0xFFE8112D : 0xFF063B9B;
-        GradientDrawable ringBg = new GradientDrawable();   // colored ring around the logo
+        GradientDrawable ringBg = new GradientDrawable();   // colored status ring around the logo
         ringBg.setShape(GradientDrawable.OVAL);
         ringBg.setColor(col);
-        bubble.setBackground(ringBg);
+        ringBg.setStroke(dp(2), Color.WHITE);
+        head.setBackground(ringBg);
+        try { ((GradientDrawable) ripple.getBackground()).setStroke(dp(3), col); } catch (Exception e) { }
         if (st.equals("live")) startPulse(); else stopPulse();
         if (inRoom) {
-            GradientDrawable b = new GradientDrawable();
-            b.setShape(GradientDrawable.OVAL);
-            b.setColor(col);
-            b.setStroke(dp(2), Color.WHITE);
-            badge.setBackground(b);
-            badge.setText(st.equals("muted") ? "\uD83D\uDD07" : "\uD83C\uDF99\uFE0F");
+            badge.set(st.equals("muted"), col);
             badge.setVisibility(View.VISIBLE);
         } else {
             badge.setVisibility(View.GONE);
+        }
+        if (winDot != null) paintDot();
+    }
+
+    private void paintDot() {
+        int col = state.equals("live") ? 0xFF1DB954 : state.equals("muted") ? 0xFFFF4D63 : 0xFF8FB0FF;
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(col);
+        d.setStroke(dp(1), 0x66FFFFFF);
+        winDot.setBackground(d);
+    }
+
+    private ViewOutlineProvider oval() {
+        return new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+        };
+    }
+
+    /** Small round mic badge, drawn with Canvas (crisp at any density, nothing to decode). */
+    private static class StatusBadge extends View {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final Path p = new Path();
+        private boolean muted;
+        StatusBadge(Context c) {
+            super(c);
+            ink.setColor(Color.WHITE);
+            ink.setStyle(Paint.Style.STROKE);
+            ink.setStrokeCap(Paint.Cap.ROUND);
+        }
+        void set(boolean m, int col) { muted = m; fill.setColor(col); invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, u = w / 20f;
+            c.drawCircle(cx, cy, w / 2f, fill);
+            ink.setStyle(Paint.Style.STROKE);
+            ink.setStrokeWidth(u * 1.8f);
+            c.drawCircle(cx, cy, w / 2f - u * 0.9f, ink);                       // white rim
+            ink.setStrokeWidth(u * 1.5f);
+            r.set(cx - u * 4.2f, cy - u * 3.2f, cx + u * 4.2f, cy + u * 3.4f);  // cradle
+            c.drawArc(r, 0, 180, false, ink);
+            c.drawLine(cx, cy + u * 3.4f, cx, cy + u * 5.0f, ink);              // stem
+            ink.setStyle(Paint.Style.FILL);
+            r.set(cx - u * 2.0f, cy - u * 5.4f, cx + u * 2.0f, cy + u * 1.6f);  // capsule
+            c.drawRoundRect(r, u * 2f, u * 2f, ink);
+            if (muted) {                                                          // slash
+                ink.setStyle(Paint.Style.STROKE);
+                ink.setStrokeWidth(u * 2.6f);
+                ink.setColor(fill.getColor());
+                c.drawLine(cx - u * 5.2f, cy - u * 5.2f, cx + u * 5.2f, cy + u * 5.2f, ink);
+                ink.setStrokeWidth(u * 1.4f);
+                ink.setColor(Color.WHITE);
+                c.drawLine(cx - u * 5.2f, cy - u * 5.2f, cx + u * 5.2f, cy + u * 5.2f, ink);
+            }
         }
     }
 
@@ -300,14 +434,19 @@ public class BubbleService extends Service {
             if (w.getContext() instanceof MutableContextWrapper) ((MutableContextWrapper) w.getContext()).setBaseContext(getApplicationContext());
             if (host == null) host = new FrameLayout(this);
             host.addView(w, new FrameLayout.LayoutParams(1, 1));
-            WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1,
+            hlp = new WindowManager.LayoutParams(1, 1,
                 Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
-            p.gravity = Gravity.TOP | Gravity.START;
-            wm.addView(host, p);
+            hlp.gravity = Gravity.TOP | Gravity.START;
+            wm.addView(host, hlp);
             hostAttached = true;
             w.onResume();
             w.resumeTimers();
+            if (!pendingWin) pageIdle(true);
+            if (pendingWin) {                                    // launched from the icon: open the window right under the head
+                pendingWin = false;
+                h.postDelayed(() -> { if (attached && hostAttached && !winOn) expandWin(); }, 150);
+            }
         } catch (Exception e) {
             try { host.removeAllViews(); } catch (Exception e2) { }   // the Activity takes the page back when it opens again
         }
@@ -315,7 +454,15 @@ public class BubbleService extends Service {
 
     private void unparkWeb() {
         if (host == null) return;
+        pendingWin = false;
+        winOn = false;
+        removeMenu();
+        winDot = null;
+        if (winHead != null) { try { host.removeView(winHead); } catch (Exception e) { } winHead = null; }
+        host.setBackground(null);
+        host.setOnTouchListener(null);
         final WebView w = MainActivity.web;
+        pageIdle(false);
         try { if (w != null && w.getParent() == host) host.removeView(w); } catch (Exception e) { }
         if (hostAttached) { try { wm.removeView(host); } catch (Exception e) { } hostAttached = false; }
     }
@@ -364,6 +511,7 @@ public class BubbleService extends Service {
                 bubble.animate().scaleX(1f).scaleY(1f).setDuration(280).setInterpolator(new OvershootInterpolator()).start();
             } catch (Exception e) { }
         } else if (!on && attached) {
+            collapseWin(false);
             try { wm.removeView(bubble); } catch (Exception e) { }
             attached = false;
         }
@@ -378,44 +526,377 @@ public class BubbleService extends Service {
         MainActivity.toggleMic();
     }
 
+    // ---------- Messenger-style extras ----------
+    private void readState() {
+        if (!attached || MainActivity.web == null) return;
+        // one round trip instead of two: "state|unread"
+        MainActivity.web.evaluateJavascript(JS_BOTH, v -> {
+            if (v == null) return;
+            String[] a = v.replace("\"", "").split("\\|");
+            if (a.length > 0) paint(a[0]);
+            if (a.length > 1) { try { setUnread(Integer.parseInt(a[1].trim())); } catch (Exception e) { } }
+        });
+        if (winOn) fwClass(true);
+    }
+
+    private void setUnread(int n) {
+        if (n < 0) n = 0;
+        if (n == unread) return;
+        boolean more = n > unread;
+        unread = n;
+        unreadBadge.setText(n > 9 ? "9+" : String.valueOf(n));
+        unreadBadge.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+        if (more && attached) {   // little jump for a new message
+            bubble.animate().cancel();
+            bubble.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120).withEndAction(() ->
+                bubble.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new OvershootInterpolator()).start()).start();
+        }
+    }
+
+    private int overlayType() {
+        return Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
+    private int statusBarH() {
+        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : dp(24);
+    }
+
+    private TextView hbtn(String t) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextColor(Color.WHITE);
+        v.setTextSize(18);
+        v.setGravity(Gravity.CENTER);
+        GradientDrawable m = new GradientDrawable();
+        m.setShape(GradientDrawable.OVAL);
+        m.setColor(Color.WHITE);
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, m));
+        return v;
+    }
+
+    private void moveHead(final int tx, final int ty) {
+        final int sx = lp.x, sy = lp.y;
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration(240);
+        va.setInterpolator(new OvershootInterpolator(1f));
+        va.addUpdateListener(a -> {
+            float f = (Float) a.getAnimatedValue();
+            lp.x = (int) (sx + (tx - sx) * f);
+            lp.y = (int) (sy + (ty - sy) * f);
+            try { wm.updateViewLayout(bubble, lp); } catch (Exception ex) { }
+        });
+        va.start();
+    }
+
+    private void headToFront() {   // the page window was added after the head: re-add the head so it stays on top
+        if (!attached) return;
+        try { wm.removeView(bubble); wm.addView(bubble, lp); } catch (Exception e) { }
+    }
+
+    // Opens the app itself in a floating window under the head (the page lives in the background host window already).
+    private boolean expandWin() {
+        final WebView w = MainActivity.web;
+        if (winOn || !attached || !hostAttached || hlp == null || w == null || w.getParent() != host) return false;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        // Messenger style: the head stays at the top right, the window sits right under it, full width, down to the bottom.
+        // (window y starts below the status bar already, so no status-bar height is added)
+        final int hx = dm.widthPixels - size, hy = 0;
+        int wy = dp(68);
+        preX = lp.x; preY = lp.y;
+
+        FrameLayout.LayoutParams wl2 = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        w.setLayoutParams(wl2);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF0B1233);
+        bg.setCornerRadius(dp(20));                            // no title bar: rounded corners all around
+        host.setBackground(bg);
+        host.setClipToOutline(true);
+        host.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(20)); }
+        });
+        host.setElevation(dp(12));
+        host.setOnTouchListener((v, e) -> {                   // tap outside the window: fold it
+            if (e.getAction() == MotionEvent.ACTION_OUTSIDE) collapseWin(true);
+            return false;
+        });
+
+        hlp.x = 0;
+        hlp.y = wy;
+        hlp.width = dm.widthPixels;
+        hlp.height = Math.max(dp(240), dm.heightPixels - wy - dp(2));
+        hlp.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;   // focusable: the keyboard works
+        hlp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        try {
+            wm.updateViewLayout(host, hlp);
+        } catch (Exception e) { collapseWin(false); return false; }
+        winOn = true;
+        host.setAlpha(0f);
+        host.animate().alpha(1f).setDuration(150).start();
+        pageIdle(false);
+        fwClass(true);                                          // the page switches to its compact floating-window layout
+        h.postDelayed(() -> { if (winOn) fwClass(true); }, 450);   // once more after the WebView has resized
+        h.post(() -> { headToFront(); moveHead(hx, hy); });
+        return true;
+    }
+
+    private void collapseWin() { collapseWin(true); }
+
+    private void collapseWin(boolean returnHead) {
+        boolean was = winOn;
+        winOn = false;
+        winClosedAt = SystemClock.uptimeMillis();
+        final WebView w = MainActivity.web;
+        removeMenu();
+        winDot = null;
+        if (was) fwClass(false);
+        try {
+            if (winHead != null) { host.removeView(winHead); winHead = null; }
+            if (w != null && w.getParent() == host) w.setLayoutParams(new FrameLayout.LayoutParams(1, 1));
+            host.setOnTouchListener(null);
+            if (hostAttached && hlp != null) {
+                hlp.x = 0; hlp.y = 0; hlp.width = 1; hlp.height = 1;
+                hlp.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                hlp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED;
+                host.setBackground(null);
+                host.animate().cancel();
+                host.setAlpha(1f); host.setScaleX(1f); host.setScaleY(1f);
+                wm.updateViewLayout(host, hlp);
+            }
+        } catch (Exception e) { }
+        if (hostAttached) pageIdle(true);
+        if (was && returnHead && attached) moveHead(preX, preY);
+    }
+
+    // While the page is only parked (1x1, folded) nobody sees it: pause its CSS animations (page class v15hid) so it stops burning CPU/battery.
+    // The web page already uses this class for hidden tabs; sound, mic, timers and GPS are not affected.
+    private void pageIdle(boolean idle) {
+        final WebView w = MainActivity.web;
+        if (w == null) return;
+        try { w.evaluateJavascript("document.documentElement.classList.toggle('v15hid'," + idle + ")", null); } catch (Exception e) { }
+    }
+
+    // tells the page it lives in the small floating window (compact fluid layout, no blur / looping decorations)
+    private void fwClass(boolean on) {
+        final WebView w = MainActivity.web;
+        if (w == null) return;
+        try { w.evaluateJavascript("document.documentElement.classList.toggle('fw'," + on + ")", null); } catch (Exception e) { }
+    }
+
+    // ---------- dropdown menu of the floating window ----------
+    private void toggleMenu() { if (menuView != null) closeMenu(); else openMenu(); }
+
+    private LinearLayout menuItem(String icon, String label, int color, View.OnClickListener l) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), 0, dp(16), 0);
+        TextView ic = new TextView(this);
+        ic.setText(icon);
+        ic.setTextSize(16);
+        ic.setTextColor(color);
+        ic.setGravity(Gravity.CENTER);
+        r.addView(ic, new LinearLayout.LayoutParams(dp(26), ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextSize(14);
+        tv.setTextColor(color);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setSingleLine(true);
+        tv.setPadding(dp(8), 0, 0, 0);
+        r.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, new ColorDrawable(Color.WHITE)));
+        r.setOnClickListener(l);
+        r.setTag(tv);
+        return r;
+    }
+
+    private void openMenu() {
+        if (!winOn || host == null || menuView != null) return;
+        confirmExit = false;
+        FrameLayout scrim = new FrameLayout(this);               // transparent: a tap anywhere outside the card closes the menu
+        scrim.setOnClickListener(v -> closeMenu());
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable cb = new GradientDrawable();
+        cb.setColor(0xFF0F1A4A);
+        cb.setCornerRadius(dp(16));
+        cb.setStroke(dp(1), 0x33FFFFFF);
+        card.setBackground(cb);
+        card.setClipToOutline(true);
+        card.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(16)); }
+        });
+        card.setElevation(dp(10));
+        card.setPadding(0, dp(4), 0, dp(4));
+        final int rowH = dp(46);
+        card.addView(menuItem("\u2922", "Open full screen", Color.WHITE, v -> { closeMenu(); collapseWin(true); openApp(); }),
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH));
+        if (state.equals("live") || state.equals("muted")) {
+            final boolean muted = state.equals("muted");
+            card.addView(menuItem("\u25CF", muted ? "Unmute mic" : "Mute mic", muted ? 0xFF4ADE80 : 0xFFFFB4BE, v -> { closeMenu(); toggleMic(); }),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH));
+        }
+        card.addView(menuItem("\u2014", "Fold to head", Color.WHITE, v -> { closeMenu(); collapseWin(true); }),
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH));
+        card.addView(menuItem("\u25CC", "Hide head", Color.WHITE, v -> { closeMenu(); collapseWin(false); setShown(false); }),
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH));
+        View div = new View(this);
+        div.setBackgroundColor(0x22FFFFFF);
+        LinearLayout.LayoutParams dv = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        dv.setMargins(dp(12), dp(4), dp(12), dp(4));
+        card.addView(div, dv);
+        final LinearLayout closeRow = menuItem("\u2715", "Close app", 0xFFFF6B7D, null);
+        closeRow.setOnClickListener(v -> {
+            if (!confirmExit) {                                   // first tap asks, second tap closes
+                confirmExit = true;
+                ((TextView) closeRow.getTag()).setText("Tap again to close");
+                h.postDelayed(() -> { if (confirmExit && menuView != null) { confirmExit = false; ((TextView) closeRow.getTag()).setText("Close app"); } }, 3000);
+                return;
+            }
+            closeMenu();
+            collapseWin(false);
+            MainActivity.exitApp();                               // sends "leave", closes the page + task
+            stopSelf();
+        });
+        card.addView(closeRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowH));
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(dp(208), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        cp.topMargin = dp(10);
+        cp.rightMargin = dp(8);
+        scrim.addView(card, cp);
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        host.addView(scrim, sp);
+        menuView = scrim;
+        card.setAlpha(0f);
+        card.setTranslationY(-dp(8));
+        card.animate().alpha(1f).translationY(0f).setDuration(140).setInterpolator(new DecelerateInterpolator()).start();
+    }
+
+    private void closeMenu() {
+        final View m = menuView;
+        if (m == null) return;
+        menuView = null;
+        confirmExit = false;
+        m.animate().alpha(0f).setDuration(110).withEndAction(() -> { try { host.removeView(m); } catch (Exception e) { } }).start();
+    }
+
+    private void removeMenu() {           // no animation: the window is going away
+        if (menuView == null) return;
+        try { host.removeView(menuView); } catch (Exception e) { }
+        menuView = null;
+        confirmExit = false;
+    }
+
+    // round X at the bottom centre: drop the head on it to hide it
+    private void showTarget() {
+        if (targetOn) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int ts = dp(64);
+        target = new FrameLayout(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0xCC1B1F2B);
+        g.setStroke(dp(2), 0x88FFFFFF);
+        target.setBackground(g);
+        TextView x = new TextView(this);
+        x.setText("\u2715");
+        x.setTextColor(Color.WHITE);
+        x.setTextSize(24);
+        x.setGravity(Gravity.CENTER);
+        target.addView(x, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        tlp = new WindowManager.LayoutParams(ts, ts, overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
+        tlp.gravity = Gravity.TOP | Gravity.START;
+        tlp.x = (dm.widthPixels - ts) / 2;
+        tlp.y = dm.heightPixels - ts - dp(96);
+        try {
+            wm.addView(target, tlp);
+            targetOn = true;
+            target.setAlpha(0f);
+            target.setScaleX(0.6f);
+            target.setScaleY(0.6f);
+            target.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+        } catch (Exception e) { target = null; }
+    }
+
+    private void hideTarget() {
+        if (!targetOn) return;
+        targetOn = false;
+        final FrameLayout t = target;
+        target = null;
+        t.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(140).withEndAction(() -> {
+            try { wm.removeView(t); } catch (Exception e) { }
+        }).start();
+    }
+
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
     private final View.OnTouchListener touch = new View.OnTouchListener() {
         float downX, downY;
         int startX, startY;
-        boolean moved, longDone;
+        boolean moved, longDone, overT;
         final Runnable longPress = () -> {
             longDone = true;
             bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            toggleMic();
+            if (winOn) toggleMenu(); else toggleMic();   // window open: long-press the head = dropdown menu
         };
 
         @Override public boolean onTouch(View v, MotionEvent e) {
+            DisplayMetrics dm = getResources().getDisplayMetrics();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     startX = lp.x; startY = lp.y;
                     downX = e.getRawX(); downY = e.getRawY();
-                    moved = false; longDone = false;
+                    moved = false; longDone = false; overT = false;
                     h.postDelayed(longPress, 600);
                     return true;
                 case MotionEvent.ACTION_MOVE: {
                     float mx = e.getRawX() - downX, my = e.getRawY() - downY;
-                    if (!moved && Math.hypot(mx, my) > dp(8)) { moved = true; h.removeCallbacks(longPress); }
+                    if (!moved && Math.hypot(mx, my) > dp(8)) {
+                        moved = true;
+                        h.removeCallbacks(longPress);
+                        collapseWin(false);
+                        showTarget();
+                        bubble.animate().cancel();
+                        bubble.animate().scaleX(1.1f).scaleY(1.1f).setDuration(120).start();   // lifted
+                    }
                     if (moved) {
-                        lp.x = (int) (startX + mx);
-                        lp.y = (int) (startY + my);
+                        int tcx = dm.widthPixels / 2, tcy = dm.heightPixels - dp(96) - dp(32);
+                        int nx = (int) (startX + mx), ny = (int) (startY + my);
+                        boolean now = Math.hypot(nx + size / 2 - tcx, ny + size / 2 - tcy) < dp(90);
+                        if (now && !overT) {
+                            bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                            if (target != null) target.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).start();
+                        } else if (!now && overT && target != null) {
+                            target.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                        }
+                        overT = now;
+                        lp.x = now ? tcx - size / 2 : nx;      // the X pulls the head in
+                        lp.y = now ? tcy - size / 2 : ny;
                         try { wm.updateViewLayout(bubble, lp); } catch (Exception ex) { }
                     }
                     return true;
                 }
                 case MotionEvent.ACTION_UP: {
                     h.removeCallbacks(longPress);
-                    if (moved) {   // snap to the nearest side edge
-                        DisplayMetrics dm = getResources().getDisplayMetrics();
+                    if (moved) {
+                        hideTarget();
+                        if (overT) {   // dropped on the X: end the call and close the whole app
+                            bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                            bubble.animate().scaleX(0f).scaleY(0f).alpha(0f).setDuration(160).withEndAction(() -> {
+                                collapseWin(false);
+                                MainActivity.exitApp();   // sends "leave" (call ends), closes the page + task
+                                stopSelf();
+                            }).start();
+                            return true;
+                        }
+                        bubble.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
                         final int tx = (lp.x + size / 2 < dm.widthPixels / 2) ? 0 : dm.widthPixels - size;
                         lp.y = Math.max(0, Math.min(lp.y, dm.heightPixels - size));
-                        ValueAnimator va = ValueAnimator.ofInt(lp.x, tx);   // smooth glide to the edge
-                        va.setDuration(220);
+                        ValueAnimator va = ValueAnimator.ofInt(lp.x, tx);   // springs to the nearest edge
+                        va.setDuration(320);
+                        va.setInterpolator(new OvershootInterpolator(1.2f));
                         va.addUpdateListener(a -> {
                             lp.x = (Integer) a.getAnimatedValue();
                             try { wm.updateViewLayout(bubble, lp); } catch (Exception ex) { }
@@ -427,13 +908,18 @@ public class BubbleService extends Service {
                             }
                         });
                         va.start();
-                    } else if (!longDone) {
-                        openApp();
+                    } else if (!longDone) {   // tap: open the app in the floating window / fold it back
+                        if (winOn) collapseWin(true);
+                        else if (SystemClock.uptimeMillis() - winClosedAt > 400 && !expandWin()) openApp();   // no floating window possible: open the app
                     }
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
                     h.removeCallbacks(longPress);
+                    if (moved) {
+                        hideTarget();
+                        bubble.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+                    }
                     return true;
             }
             return false;

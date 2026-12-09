@@ -1,5 +1,5 @@
 /* Y-SprintCom enhancements (deferred, separate cached file).
-   Features: recent rooms quick-rejoin, mic check with live level,
+   Features: mic check with live level,
    unread-chat title/aria sync, service-worker update notice,
    offline/online banner, empty states, Escape-to-close overlays.
    Defensive: every feature is isolated — a failure in one never
@@ -9,97 +9,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  /* ================= recent rooms ================= */
-  var RECENT_KEY = 'sprint_recent_v1', RECENT_MAX = 5;
-  function recentLoad() {
-    try {
-      var v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-      return Array.isArray(v) ? v.filter(function (x) { return x && x.room; }).slice(0, RECENT_MAX) : [];
-    } catch (e) { return []; }
-  }
-  function recentSave(entry) {
-    try {
-      var list = recentLoad().filter(function (x) {
-        return !(x.room === entry.room && x.tag === entry.tag && (x.name || '') === entry.name);
-      });
-      list.unshift(entry);
-      list = list.slice(0, RECENT_MAX);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(list));
-      recentRender();
-      return list;
-    } catch (e) { return []; }
-  }
-  function recentFormValues() {
-    var rm = $('#rm'), nm = $('#nm'), tg = $('#tg');
-    if (!rm) return null;
-    var room = rm.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    if (!room) return null;
-    return {
-      room: room,
-      name: nm ? nm.value.trim().slice(0, 16) : '',
-      tag: tg ? tg.value : '',
-      ts: Date.now()
-    };
-  }
-  function recentRender() {
-    var wrap = $('#recentWrap');
-    if (!wrap) return;
-    var list = recentLoad();
-    wrap.textContent = '';
-    if (!list.length) { wrap.hidden = true; return; }
-    wrap.hidden = false;
-    var label = document.createElement('span');
-    label.className = 'recentLabel';
-    label.textContent = 'Recent';
-    wrap.appendChild(label);
-    list.forEach(function (entry) {
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'recentChip';
-      chip.setAttribute('aria-label', 'Fill room ' + entry.room + (entry.name ? ' as ' + entry.name : '') + ' and join');
-      var top = document.createElement('span');
-      top.textContent = entry.room;
-      chip.appendChild(top);
-      var subText = [entry.tag ? '#' + entry.tag : '', entry.name || ''].filter(Boolean).join(' ');
-      if (subText) {
-        var small = document.createElement('small');
-        small.textContent = subText;
-        chip.appendChild(small);
-      }
-      chip.addEventListener('click', function () {
-        var rm = $('#rm'), nm = $('#nm'), tg = $('#tg');
-        if (nm && entry.name) { nm.value = entry.name; nm.dispatchEvent(new Event('input', { bubbles: true })); nm.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (tg && entry.tag && /^\d{4}$/.test(entry.tag)) { tg.value = entry.tag; tg.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (rm) { rm.value = entry.room; rm.dispatchEvent(new Event('input', { bubbles: true })); rm.dispatchEvent(new Event('change', { bubbles: true })); }
-        var jb = $('#joinBtn');
-        if (jb) jb.focus({ preventScroll: false });
-        else if (rm) rm.focus();
-      });
-      wrap.appendChild(chip);
-    });
-    var clear = document.createElement('button');
-    clear.type = 'button';
-    clear.className = 'recentClear';
-    clear.textContent = 'Clear';
-    clear.setAttribute('aria-label', 'Clear recent rooms');
-    clear.addEventListener('click', function () {
-      try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
-      recentRender();
-    });
-    wrap.appendChild(clear);
-  }
-  try {
-    var form = $('#jf');
-    if (form) form.addEventListener('submit', function () {
-      var v = recentFormValues();
-      if (v) recentSave(v);
-    });
-    recentRender();
-    var joinSec = $('#join');
-    if (joinSec && window.MutationObserver) {
-      new MutationObserver(function () { recentRender(); }).observe(joinSec, { attributes: true, attributeFilter: ['class'] });
-    }
-  } catch (e) {}
+  /* old 'recent rooms' chips were removed: wipe what is still saved on this phone */
+  try { localStorage.removeItem('sprint_recent_v1'); } catch (e) {}
 
   /* ================= mic check ================= */
   try {
@@ -201,6 +112,64 @@
     }
     setInterval(syncUnread, 1000);
     syncUnread();
+  } catch (e) {}
+
+  try { localStorage.removeItem('sprint_chathead_v1'); } catch (e) {}
+
+  /* ================= no-internet guide (Rider / Host steps) ================= */
+  try {
+    var NG = {
+      rider: [
+        ['Sumama sa hotspot / Wi-Fi ng host', 'I-connect ang phone mo sa <b>hotspot o Wi-Fi ng host</b> (itanong ang pangalan at password). Okay lang kahit \u201cConnected, no internet\u201d \u2014 kailangan lang na iisang network kayo. Kung tanungin ng phone kung lilipat sa mobile data, piliin ang <b>Stay connected</b>.'],
+        ['Buksan ang link ng host', 'I-scan ang <b>QR</b> o i-type ang link na bigay ng host, halimbawa <code>https://192.168.43.1:3443</code>. Sa Android app, lalabas ang <b>Offline Mode</b> window kapag walang internet: ilagay ang password (kung wala pa, pindutin ang <b>Add</b> para gumawa).'],
+        ['Tanggapin ang certificate warning', 'Kung may \u201cnot secure / certificate\u201d warning, i-tap ang <b>Advanced \u2192 Proceed</b>. Isang beses lang ito, at kailangan para gumana ang mic.'],
+        ['I-allow ang Mic at Location', 'Pindutin ang <b>Allow</b> kapag hiningi ang microphone at location.'],
+        ['Join voice', 'Ilagay ang pangalan mo at ang <b>parehong Room code</b> ng grupo, tapos <b>Join voice</b>. Diretso phone-to-phone ang boses, kaya mababa ang delay.'],
+        ['Walang map? Radar view', 'Walang internet = walang map tiles, kaya <b>Radar view</b> ang lalabas. Gumagana pa rin ang GPS. Para bumalik online: <b>Back to Online</b> sa \ud83d\udce1 LAN sheet.']
+      ],
+      host: [
+        ['Pumili ng isang host', 'Isang device lang ang magpapatakbo ng server: Android phone (Termux), laptop o Raspberry Pi. Ito rin ang gumagawa ng hotspot, o nakakabit sa parehong router ng mga rider.'],
+        ['Ihanda ang server', 'Android (Termux): sa unang beses lang kailangan ng internet \u2014 <code>sh termux-setup.sh</code>. Sa susunod: <code>sh start-lan.sh</code> (walang internet). Laptop/PC: <code>npm run lan</code> sa Website folder.'],
+        ['I-on ang hotspot', 'I-on ang Hotspot ng host at ipa-connect ang mga rider. Sa terminal, hanapin ang linyang <b>Riders: https://\u2026</b>.'],
+        ['Ibigay ang link at Room code', 'Sa app, i-tap ang <b>\ud83d\udce1 LAN</b> sa taas ng room para makita ang link at QR. Ibigay ito, kasama ang Room code, sa lahat ng rider.'],
+        ['Panatilihing gising ang host', 'Huwag i-lock o patayin ang host. I-off ang battery saver para tuloy ang server (Termux: <code>termux-wake-lock</code>).']
+      ]
+    };
+    function ngOpen() {
+      var old = document.getElementById('ngSheet');
+      if (old) { old.remove(); return; }
+      var o = document.createElement('div'); o.id = 'ngSheet'; o.className = 'ngOv';
+      o.innerHTML = '<div class="ngBox" role="dialog" aria-modal="true" aria-label="No-internet guide">' +
+        '<div class="ngHd"><b>\ud83d\udce1 Paano mag-connect kapag walang internet</b><button type="button" class="ngX" aria-label="Close">\u2715</button></div>' +
+        '<p class="ngIn">Gumagana ang Y-SprintCom kahit walang data \u2014 gamit ang <b>hotspot/Wi-Fi</b> ng isang host. Piliin ang role mo:</p>' +
+        '<div class="ngTabs" role="tablist"><button type="button" role="tab" data-t="rider" aria-selected="true">\ud83c\udfcd Rider</button><button type="button" role="tab" data-t="host" aria-selected="false">\ud83d\udda5 Host</button></div>' +
+        '<ol class="ngSteps"></ol>' +
+        '<p class="ngTip">\ud83d\udca1 Hindi makakonekta? I-check na <b>iisang hotspot</b> kayo, tama ang link (<b>https</b> at port <b>3443</b>), at natanggap ang certificate warning.</p></div>';
+      document.body.appendChild(o);
+      var list = o.querySelector('.ngSteps'), tabs = o.querySelectorAll('.ngTabs button');
+      function paint(t) {
+        list.innerHTML = '';
+        NG[t].forEach(function (s) {
+          var li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('span');
+          b.className = 't'; b.textContent = s[0]; p.innerHTML = s[1]; li.appendChild(b); li.appendChild(p); list.appendChild(li);
+        });
+        for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', tabs[i].getAttribute('data-t') === t ? 'true' : 'false');
+      }
+      for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () { paint(this.getAttribute('data-t')); };
+      paint('rider');
+      function close() { o.remove(); document.removeEventListener('keydown', esc); }
+      function esc(e) { if (e.key === 'Escape') close(); }
+      document.addEventListener('keydown', esc);
+      o.onclick = function (e) { if (e.target === o) close(); };
+      o.querySelector('.ngX').onclick = close;
+    }
+    window.sprintNoNetGuide = ngOpen;
+    var lnv = document.getElementById('lnav');
+    if (lnv && !document.getElementById('nNg')) {
+      var nb = document.createElement('button'); nb.id = 'nNg'; nb.type = 'button';
+      nb.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C7.7 4 3.8 5.7 1 8.5l2 2C5.3 8.2 8.5 6.8 12 6.8s6.7 1.4 9 3.7l2-2C20.2 5.7 16.3 4 12 4zm0 6c-2.7 0-5.2 1.1-7 2.9l2 2c1.3-1.3 3-2 5-2s3.7.7 5 2l2-2c-1.8-1.8-4.3-2.9-7-2.9zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>Offline';
+      nb.onclick = ngOpen; lnv.appendChild(nb);
+    }
   } catch (e) {}
 
   /* ================= banners: SW update + offline ================= */
@@ -369,5 +338,85 @@
       b.appendChild(sp);
       setTimeout(function () { sp.remove(); }, 620);
     }, { passive: true });
+  } catch (e) {}
+  /* ================= floating-window select picker (v1.0.7) =================
+     Inside the chat-head window the page lives in an Android overlay window, where the native <select> popup
+     cannot open (no Activity window token). While html.fw is on, tapping a <select> opens this in-page list instead. */
+  try {
+    var fwPick = null;
+    function fwClose() { if (fwPick) { fwPick.remove(); fwPick = null; } }
+    function fwOpen(sel) {
+      fwClose();
+      var wrap = document.createElement('div');
+      wrap.className = 'fwPick';
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      var box = document.createElement('div');
+      box.className = 'fwPickBox';
+      var ttl = document.createElement('div');
+      ttl.className = 'fwPickT';
+      ttl.textContent = sel.getAttribute('aria-label') || (sel.labels && sel.labels[0] && sel.labels[0].textContent) || 'Choose';
+      var list = document.createElement('div');
+      list.className = 'fwPickL';
+      list.setAttribute('role', 'listbox');
+      var cur = null;
+      Array.prototype.forEach.call(sel.options, function (o, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'option');
+        b.textContent = o.textContent;
+        if (o.disabled) b.disabled = true;
+        if (i === sel.selectedIndex) { b.className = 'on'; b.setAttribute('aria-selected', 'true'); cur = b; }
+        b.addEventListener('click', function () {
+          sel.selectedIndex = i;
+          sel.dispatchEvent(new Event('input', { bubbles: true }));
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          fwClose();
+        });
+        list.appendChild(b);
+      });
+      box.appendChild(ttl); box.appendChild(list);
+      wrap.appendChild(box);
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) fwClose(); });
+      document.body.appendChild(wrap);
+      fwPick = wrap;
+      if (cur) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2);
+    }
+    function fwSel(e) {
+      var s = e.target && e.target.closest ? e.target.closest('select') : null;
+      if (!s || s.disabled || s.multiple || !document.documentElement.classList.contains('fw')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'click' || e.type === 'pointerup') fwOpen(s);
+    }
+    // block the native popup (mousedown/touchstart) and open our own on click
+    document.addEventListener('mousedown', fwSel, true);
+    var fwT = null;
+    function fwSelOf(e) {
+      var s = e.target && e.target.closest ? e.target.closest('select') : null;
+      return s && !s.disabled && !s.multiple && document.documentElement.classList.contains('fw') ? s : null;
+    }
+    document.addEventListener('touchstart', function (e) {
+      var t = e.touches && e.touches[0];
+      fwT = fwSelOf(e) && t ? { x: t.clientX, y: t.clientY } : null;
+    }, { capture: true, passive: true });
+    document.addEventListener('touchend', function (e) {      // a tap (not a scroll) on a select: our list, and no native popup / ghost click
+      var s = fwSelOf(e), t = e.changedTouches && e.changedTouches[0];
+      if (!s || !fwT || !t || !e.cancelable) { fwT = null; return; }
+      var moved = Math.abs(t.clientX - fwT.x) > 10 || Math.abs(t.clientY - fwT.y) > 10;
+      fwT = null;
+      if (moved) return;
+      e.preventDefault();
+      fwOpen(s);
+    }, { capture: true, passive: false });
+    document.addEventListener('click', fwSel, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && fwPick) { fwClose(); return; }
+      var s = e.target;
+      if (s && s.tagName === 'SELECT' && document.documentElement.classList.contains('fw') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fwOpen(s); }
+    }, true);
+    // leaving the floating window while the list is open: close it
+    new MutationObserver(function () { if (!document.documentElement.classList.contains('fw')) fwClose(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   } catch (e) {}
 })();

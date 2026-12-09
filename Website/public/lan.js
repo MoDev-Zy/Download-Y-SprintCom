@@ -50,6 +50,9 @@
       '<p style="margin:6px 0">👥 Voice ay diretso phone-to-phone sa local network, kaya mababa ang delay.</p></div>';
     o.appendChild(c); document.body.appendChild(o);
     c.querySelector('#lanX').onclick = () => o.remove();
+    const gd = ce('button', 'width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px solid #2e90fa;background:transparent;color:#2e90fa;font:700 14px system-ui,sans-serif;cursor:pointer', '\ud83d\udcd6 Step-by-step guide');
+    gd.onclick = () => { try { window.sprintNoNetGuide && window.sprintNoNetGuide(); } catch {} };
+    c.appendChild(gd);
     // Android app, Offline Mode: way back to the online website (restarts the app)
     let inOffApp = false; try { inOffApp = !!(window.SprintApp && typeof SprintApp.restartOnline === 'function' && SprintApp.isOffline()); } catch {}
     if (inOffApp) {
