@@ -136,6 +136,8 @@ const PERMS = {
   'rooms':       ['Rooms', 'Create rooms, set passwords, lock and manage rooms'],
   'club.view':   ['Club', 'View club members, rides and SOS'],
   'club.edit':   ['Club', 'Edit club members, rides and SOS'],
+  'accounts.view':   ['Riders', 'View rider accounts and approval queue'],
+  'accounts.manage': ['Riders', 'Approve, reject and remove rider accounts'],
   'backup':      ['Club', 'Download and restore backups'],
   'logs.view':   ['Website', 'View the activity log'],
   'logs.clear':  ['Website', 'Clear the activity log'],
@@ -146,9 +148,14 @@ const MODS_FILE = path.join(DATA, 'moderators.json');
 let MODS = []; try { const d = JSON.parse(fs.readFileSync(MODS_FILE, 'utf8')); if (Array.isArray(d)) MODS = d.filter(m => m && HEXHASH.test(m.h || '')); } catch {}
 const saveMods = () => { try { fs.writeFileSync(MODS_FILE, JSON.stringify(MODS, null, 2), { mode: 0o600 }); return true; } catch (e) { console.error('moderators save failed:', e.message); return false; } };
 const modOf = h => { if (typeof h !== 'string' || h.length !== 64) return null; let f = null; const hb = Buffer.from(h.toLowerCase()); for (const m of MODS) { if (crypto.timingSafeEqual(hb, Buffer.from(m.h.toLowerCase())) && m.active && !f) f = m; } return f; };
-const authOf = h => { if (okHash(h)) return { role: 'admin', name: 'Admin', perms: Object.keys(PERMS) }; const m = modOf(h); return m ? { role: 'mod', name: m.name, perms: (m.perms || []).filter(x => PERMS[x]) } : null; };
+const authOf = h => { if (okHash(h)) return { role: 'admin', name: 'Admin', perms: Object.keys(PERMS) }; const m = modOf(h); return m ? { role: 'mod', name: m.name, perms: (m.perms || []).filter(x => PERMS[x]), rooms: Array.isArray(m.rooms) ? m.rooms : [] } : null; };
 const can = (h, perm) => { const a = authOf(h); if (!a) return false; if (a.role === 'admin') return true; if (a.perms.includes(perm)) { ACTOR = a.name; return true; } return false; };
 const denied = (res, h) => J(res, 403, { err: authOf(h) ? 'perm' : 'auth' });
+// ---------- moderator per room: a moderator with a room list can only act on those rooms (empty list = all rooms, like before) ----------
+const cleanModRooms = v => [...new Set((Array.isArray(v) ? v : []).map(roomName).filter(Boolean))].slice(0, 100);
+const roomsOf = h => { const keep = ACTOR; const a = authOf(h); ACTOR = keep; if (!a || a.role === 'admin') return null; return a.rooms && a.rooms.length ? a.rooms : null; };   // null = every room
+const inScope = (h, rn) => { const sc = roomsOf(h); return !sc || sc.includes(roomName(rn)); };
+const scopeErr = res => J(res, 403, { err: 'room_scope' });
 const VID = /^[\w-]{11}$/;
 function cleanRadio(s) {
   if (!s || typeof s !== 'object') return null;
@@ -246,6 +253,19 @@ const okContact = u => !u || /^(https?:\/\/|mailto:|tel:)/i.test(u);
 if (!okContact(REG.contactUrl)) REG.contactUrl = '';
 try { const d = JSON.parse(fs.readFileSync(POLICY_FILE, 'utf8')); if (typeof d.enforce === 'boolean') REG.enforce = d.enforce; if (HEXHASH.test(d.createPh || '')) REG.createPh = d.createPh.toLowerCase(); if ('createPh' in d && !d.createPh) REG.createPh = ''; if (typeof d.contactLabel === 'string' && d.contactLabel) REG.contactLabel = clean(d.contactLabel, 40); if (typeof d.contactUrl === 'string' && okContact(d.contactUrl)) REG.contactUrl = clean(d.contactUrl, 300); } catch {}
 const BCST_FILE = path.join(DATA, 'bc-style.json'), BC_STYLES = ['race', 'neon', 'clean', 'pit', 'gauge', 'cloud', 'mint', 'peach', 'lilac', 'minimal', 'chat', 'ticket', 'sand'];
+// ---------- Scheduled broadcasts (v1.8.71): admin sets a time, the server sends the pop-up when it is due ----------
+const SCHED_FILE = path.join(DATA, 'broadcast-schedule.json');
+let SCHED = []; try { const a = JSON.parse(fs.readFileSync(SCHED_FILE, 'utf8')); if (Array.isArray(a)) SCHED = a.filter(x => x && x.text && x.at).slice(0, 50); } catch {}
+const saveSched = () => { try { fs.writeFileSync(SCHED_FILE, JSON.stringify(SCHED)); } catch (e) { console.error('schedule save failed:', e.message); } };
+setInterval(() => {
+  const now = Date.now(), due = SCHED.filter(x => x.at <= now); if (!due.length) return;
+  SCHED = SCHED.filter(x => x.at > now); saveSched();
+  due.forEach(x => {
+    let sent = 0; const d = { text: x.text, level: x.level, style: BC_STYLES.includes(x.style) ? x.style : BCSTYLE, t: now };
+    rooms.forEach((r, rn) => { if (x.room && rn !== x.room) return; r.forEach(o => { push(o, 'bcast', d); sent++; }); });
+    STATS.bcast++; logEv('admin', '⏰ Scheduled broadcast sent (' + x.level + ') to ' + (x.room || 'all rooms') + ' [' + sent + ' riders]: ' + x.text.slice(0, 60));
+  });
+}, 15000).unref();
 let BCSTYLE = 'race'; try { const d = JSON.parse(fs.readFileSync(BCST_FILE, 'utf8')); if (BC_STYLES.includes(d.style)) BCSTYLE = d.style; } catch {}   // pop-up style chosen in Admin → Tools
 const savePolicy = () => { try { fs.writeFileSync(POLICY_FILE, JSON.stringify(REG, null, 2), { mode: 0o600 }); return true; } catch (e) { console.error('policy save failed:', e.message); return false; } };
 
@@ -296,6 +316,52 @@ const rs = room => { room = String(room || '').slice(0, 40); if (!room) return n
 const hvM = (a, b) => { const R = 6371000, q = Math.PI / 180, dl = (b.lat - a.lat) * q, dg = (b.lng - a.lng) * q, x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * q) * Math.cos(b.lat * q) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const saveRS = () => { if (!rsDirty) return; rsDirty = false; try { fs.writeFileSync(RSFILE, JSON.stringify(RSTAT)); } catch (e) { console.error('room stats save failed:', e.message); } };
 setInterval(saveRS, 30000).unref();
+
+// ---------- rider accounts (optional; joining as a guest still works) ----------
+// Admin decides whether new riders need approval: pending -> verified/rejected, or auto-approved.
+// Passwords are scrypt-hashed with a per-account salt; sessions are random tokens (stored hashed, 30 days).
+const ACC_FILE = path.join(DATA, 'accounts.json'), ACC_MAX = 3000, SESSION_TTL = 30 * 24 * 3600e3;
+let ACC = { requireApproval: true, seq: 0, accounts: [], sessions: [] };
+try {
+  const d = JSON.parse(fs.readFileSync(ACC_FILE, 'utf8'));
+  if (d && typeof d === 'object') {
+    if (typeof d.requireApproval === 'boolean') ACC.requireApproval = d.requireApproval;
+    if (Array.isArray(d.accounts)) ACC.accounts = d.accounts.filter(a => a && typeof a.id === 'string' && /^(?:[a-f0-9]{64}|[a-f0-9]{128})$/i.test(a.h || '') && /^[a-f0-9]{32}$/i.test(a.s || '')).slice(0, ACC_MAX);
+    if (Array.isArray(d.sessions)) ACC.sessions = d.sessions.filter(s => s && typeof s.t === 'string' && typeof s.a === 'string' && +s.e > Date.now()).slice(-4000);
+    ACC.seq = Math.max(0, ...ACC.accounts.map(a => +a.n || 0), +d.seq || 0);
+  }
+} catch {}
+const saveAcc = () => { try { const tmp = ACC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(ACC), { mode: 0o600 }); fs.renameSync(tmp, ACC_FILE); return true; } catch (e) { console.error('accounts save failed:', e.message); return false; } };
+const pwRaw = (pw, salt) => crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 64).toString('hex');
+const pwSet = pw => { const s = crypto.randomBytes(16).toString('hex'); return { s, h: pwRaw(pw, s) }; };
+const pwOk = (a, pw) => { try { const x = Buffer.from(pwRaw(pw, a.s), 'hex'), y = Buffer.from(a.h, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y); } catch { return false; } };
+const ACC_DUMMY = (() => { const s = crypto.randomBytes(16).toString('hex'); return { s, h: pwRaw('not-a-real-password', s) }; })();
+const ACC_HITS = new Map();
+const accLimit = (key, max) => { const n = Date.now(), a = (ACC_HITS.get(key) || []).filter(t => n - t < 60000); a.push(n); ACC_HITS.set(key, a); if (ACC_HITS.size > 5000) ACC_HITS.clear(); return a.length > max; };
+const accId = () => { const used = new Set(ACC.accounts.map(a => a.id)); let n = Math.max(0, +ACC.seq || 0) + 1, id; do { id = 'YS-' + String(n).padStart(4, '0'); n++; } while (used.has(id)); ACC.seq = n - 1; return id; };
+const newAccSession = a => {
+  const tok = crypto.randomBytes(24).toString('hex'), t = crypto.createHash('sha256').update(tok).digest('hex');
+  ACC.sessions = ACC.sessions.filter(x => +x.e > Date.now());
+  const mine = ACC.sessions.filter(x => x.a === a.id);
+  if (mine.length >= 8) { const drop = new Set(mine.slice(0, mine.length - 7).map(x => x.t)); ACC.sessions = ACC.sessions.filter(x => !drop.has(x.t)); }
+  ACC.sessions.push({ t, a: a.id, e: Date.now() + SESSION_TTL, at: Date.now() });
+  if (ACC.sessions.length > 4000) ACC.sessions = ACC.sessions.slice(-4000);
+  saveAcc();
+  return tok;
+};
+const sessTok = req => { const a = String(req.headers.authorization || ''); return /^Bearer /i.test(a) ? a.slice(7).trim().slice(0, 128) : ''; };
+const sessAcc = tok => {
+  if (!tok) return null;
+  const t = crypto.createHash('sha256').update(tok).digest('hex'), s = ACC.sessions.find(x => x.t === t);
+  if (!s) return null;
+  if (+s.e <= Date.now()) { ACC.sessions = ACC.sessions.filter(x => x !== s); saveAcc(); return null; }
+  return ACC.accounts.find(a => a.id === s.a) || null;
+};
+const ACC_STATUS = ['pending', 'verified', 'rejected', 'auto'];
+const accRider = a => ({ id: a.id, name: a.name, nickname: a.nickname || '', chapter: a.chapter || '', bike: a.bike || '', plate: a.plate || '', mobile: a.mobile, status: a.status, verified: a.status === 'verified' || a.status === 'auto', pending: a.status === 'pending', since: (a.createdAt || '').slice(0, 10) });
+const accMine = a => ({ ...accRider(a), ecName: a.ecName || '', ecMobile: a.ecMobile || '', blood: a.blood || '' }); // owner's own view only
+const accAdmin = a => ({ ...accRider(a), exp: a.exp || '', ecName: a.ecName || '', ecMobile: a.ecMobile || '', blood: a.blood || '', alerts: !!a.alerts, createdAt: a.createdAt || '', decidedAt: a.decidedAt || '', decidedBy: a.decidedBy || '' });
+const normMobile = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('63')) d = d.slice(2); if (d.startsWith('0')) d = d.slice(1); return d.length === 10 && d[0] === '9' ? '0' + d : ''; };
 const roomStatRows = () => Object.entries(RSTAT).map(([room, o]) => ({ room, joins: o.joins || 0, users: (o.users || []).length, peak: o.peak || 0, chat: o.chat || 0, sos: o.sos || 0, km: Math.round((o.km || 0) * 10) / 10, top: o.top || 0, hours: Array.isArray(o.hours) && o.hours.length === 24 ? o.hours : new Array(24).fill(0), first: o.first || 0, last: o.last || 0 })).sort((a, b) => b.joins - a.joins);
 // full export (no password hashes) + automatic daily backup kept in DATA/backups (last 14 days)
 const fullExport = () => ({ app: 'sprint-intercom', version: APP_VER, exportedAt: new Date().toISOString(), rooms: [...ROOMCFG.values()].map(c => ({ name: c.name, hasPassword: !!c.ph, locked: !!c.locked, max: c.max || 0, welcome: c.welcome || '', joins: c.joins || 0, createdAt: c.createdAt || '', lastUsed: c.lastUsed || '', expDays: c.expDays || 0, expiresAt: c.expiresAt || '', daysLeft: expDaysLeft(c) })), moderators: MODS.map(m => ({ name: m.name, active: !!m.active, perms: m.perms || [], createdAt: m.createdAt })), roomStats: roomStatRows(), totals: STATS, log: LOG.slice(0, 300) });
@@ -313,11 +379,11 @@ for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { if (bye) return
 // ---------- FULL BACKUP / IMPORT (v1.4.1) ----------
 // One JSON file holds everything the website stores: club data, site look, news, rooms, room policy, moderators, login options, pop-up style and room statistics.
 // Password hashes (rooms, moderators, room-creation password) are only inside when "secrets" is ticked, and the admin password only when explicitly asked for.
-const BK_PARTS = ['club', 'site', 'news', 'rooms', 'policy', 'moderators', 'login', 'style', 'stats', 'log', 'maint', 'tune', 'admin'];
+const BK_PARTS = ['club', 'site', 'news', 'rooms', 'policy', 'moderators', 'login', 'style', 'stats', 'log', 'maint', 'tune', 'accounts', 'admin'];
 const bkSum = d => crypto.createHash('sha256').update(JSON.stringify(d)).digest('hex');
 const BK_FILE_RE = /^(?:sprint-backup-\d{4}-\d{2}-\d{2}|pre-restore-\d{8}-\d{6}|manual-\d{8}-\d{6})\.json$/;
 // every file the server keeps on disk and the backup part that covers it (shown in Admin -> Tools -> Backup)
-const BK_COVER = [['club-data.json', 'club'], ['site.json', 'site'], ['news.json', 'news'], ['rooms.json', 'rooms'], ['room-policy.json', 'policy'], ['moderators.json', 'moderators'], ['login-config.json', 'login'], ['bc-style.json', 'style'], ['room-stats.json', 'stats'], ['activity-log.json', 'log'], ['maint.json', 'maint'], ['tune-results.json', 'tune'], ['admin.json', 'admin'], ['admin-recovery.json', 'admin']];
+const BK_COVER = [['club-data.json', 'club'], ['site.json', 'site'], ['news.json', 'news'], ['rooms.json', 'rooms'], ['room-policy.json', 'policy'], ['moderators.json', 'moderators'], ['login-config.json', 'login'], ['bc-style.json', 'style'], ['room-stats.json', 'stats'], ['activity-log.json', 'log'], ['maint.json', 'maint'], ['tune-results.json', 'tune'], ['accounts.json', 'accounts'], ['admin.json', 'admin'], ['admin-recovery.json', 'admin']];
 const backupCoverage = () => BK_COVER.map(([file, part]) => { let size = -1; try { size = fs.statSync(path.join(DATA, file)).size; } catch {} return { file, part, size }; });
 const collectBackup = (secrets, incAdmin) => {
   const data = {
@@ -326,13 +392,15 @@ const collectBackup = (secrets, incAdmin) => {
     policy: { enforce: REG.enforce, createPh: secrets ? REG.createPh : '', contactLabel: REG.contactLabel, contactUrl: REG.contactUrl },
     login: { ...LOGINCFG }, style: BCSTYLE, stats: RSTAT,
     log: { events: LOG.slice(0, LOG_MAX), totals: { joins: STATS.joins, peak: STATS.peak, chat: STATS.chat, sos: STATS.sos, posts: STATS.posts, bcast: STATS.bcast, since: STATS.since } },
-    maint: MAINT, tune: TUNE
+    maint: MAINT, tune: TUNE,
+    // rider accounts: profile data always; password hashes/salts + login sessions only with secrets
+    accounts: { requireApproval: ACC.requireApproval, seq: ACC.seq, accounts: ACC.accounts.map(a => { const o = { ...a }; if (!secrets) { delete o.h; delete o.s; } return o; }), sessions: secrets ? ACC.sessions : [] }
   };
   if (secrets) data.moderators = MODS;
   if (secrets && incAdmin && RADIO_HASH) data.admin = { h: RADIO_HASH, recovery: ADMIN_RECOVERY_HASH || '' };
   return { app: 'sprint-intercom', format: 'sprint-full-backup', v: 2, version: APP_VER, exportedAt: new Date().toISOString(), secrets: !!secrets, parts: Object.keys(data), counts: backupCounts(data), checksum: bkSum(data), meta: { node: process.version, persistent: !!process.env.DATA_DIR, files: backupCoverage() }, data };
 };
-const backupCounts = d => ({ members: (d.club && d.club.members || []).length, rides: (d.club && d.club.rides || []).length, sos: (d.club && d.club.sos || []).length, news: (d.news || []).length, rooms: (d.rooms || []).length, moderators: (d.moderators || []).length, statRooms: d.stats ? Object.keys(d.stats).length : 0, logEvents: d.log && Array.isArray(d.log.events) ? d.log.events.length : 0, joins: d.log && d.log.totals ? (+d.log.totals.joins || 0) : 0, maint: d.maint ? 1 : 0, tuneRuns: Array.isArray(d.tune) ? d.tune.length : 0 });
+const backupCounts = d => ({ members: (d.club && d.club.members || []).length, rides: (d.club && d.club.rides || []).length, sos: (d.club && d.club.sos || []).length, news: (d.news || []).length, rooms: (d.rooms || []).length, moderators: (d.moderators || []).length, statRooms: d.stats ? Object.keys(d.stats).length : 0, logEvents: d.log && Array.isArray(d.log.events) ? d.log.events.length : 0, joins: d.log && d.log.totals ? (+d.log.totals.joins || 0) : 0, maint: d.maint ? 1 : 0, tuneRuns: Array.isArray(d.tune) ? d.tune.length : 0, accounts: d.accounts && Array.isArray(d.accounts.accounts) ? d.accounts.accounts.length : 0 });
 const normalizeBackup = b => {      // accepts the new full backup and the older club-only / daily-auto backups
   if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
   let data = null, secrets = false;
@@ -392,7 +460,7 @@ const applyBackup = (norm, want, isAdmin) => {
   }
   if (ok('moderators')) {
     if (isAdmin && Array.isArray(d.moderators)) {
-      MODS = d.moderators.filter(m => m && HEXHASH.test(m.h || '')).slice(0, 50).map(m => ({ id: clean(m.id, 12) || crypto.randomUUID().slice(0, 12), name: clean(m.name, 24), h: m.h.toLowerCase(), active: m.active !== false, perms: (Array.isArray(m.perms) ? m.perms : []).filter(x => PERMS[x]), createdAt: clean(m.createdAt, 40) || new Date().toISOString() }));
+      MODS = d.moderators.filter(m => m && HEXHASH.test(m.h || '')).slice(0, 50).map(m => ({ id: clean(m.id, 12) || crypto.randomUUID().slice(0, 12), name: clean(m.name, 24), h: m.h.toLowerCase(), active: m.active !== false, perms: (Array.isArray(m.perms) ? m.perms : []).filter(x => PERMS[x]), rooms: cleanModRooms(m.rooms), createdAt: clean(m.createdAt, 40) || new Date().toISOString() }));
       saveMods(); done.push('moderators');
     } else skipped.push('moderators');
   }
@@ -407,6 +475,26 @@ const applyBackup = (norm, want, isAdmin) => {
   }
   if (ok('maint')) { if (d.maint && typeof d.maint === 'object') { MAINT = maintClean({ ...d.maint, on: false }); saveMaint(); done.push('maint'); } else skipped.push('maint'); }   // settings come back, but the notice is switched OFF so a restore can never lock riders out
   if (ok('tune')) { if (Array.isArray(d.tune)) { TUNE = tuneClean(d.tune); flushTune(); done.push('tune'); } else skipped.push('tune'); }
+  if (ok('accounts')) {
+    const x = d.accounts;
+    if (isAdmin && x && Array.isArray(x.accounts)) {
+      const old = new Map(ACC.accounts.map(a => [a.id, a])), list = [], seen = new Set(), seenMob = new Set();
+      for (const a of x.accounts.slice(0, ACC_MAX)) {
+        if (!a || typeof a !== 'object' || typeof a.id !== 'string') continue;
+        const id = clean(a.id, 16), mobile = normMobile(a.mobile), prev = old.get(id);
+        const hasH = /^(?:[a-f0-9]{64}|[a-f0-9]{128})$/i.test(a.h || '') && /^[a-f0-9]{32}$/i.test(a.s || '');
+        if (!id || !mobile || seen.has(id) || seenMob.has(mobile) || (!hasH && !prev)) continue;   // a copy without passwords can only refresh accounts that already exist
+        seen.add(id); seenMob.add(mobile);
+        list.push({ id, n: Math.max(0, +a.n || 0), name: clean(a.name, 40), nickname: clean(a.nickname, 24), chapter: clean(a.chapter, 40), bike: clean(a.bike, 40), plate: clean(a.plate, 16).toUpperCase(), mobile, s: hasH ? a.s.toLowerCase() : prev.s, h: hasH ? a.h.toLowerCase() : prev.h, status: ACC_STATUS.includes(a.status) ? a.status : 'pending', exp: clean(a.exp, 20), ecName: clean(a.ecName, 40), ecMobile: clean(a.ecMobile, 20), blood: clean(a.blood, 8), alerts: !!a.alerts, createdAt: clean(a.createdAt, 40), decidedAt: clean(a.decidedAt, 40), decidedBy: clean(a.decidedBy, 40) });
+      }
+      ACC.accounts = list;
+      if (typeof x.requireApproval === 'boolean') ACC.requireApproval = x.requireApproval;
+      ACC.seq = Math.max(0, ...list.map(a => +a.n || 0), +x.seq || 0, +ACC.seq || 0);
+      const ids = new Set(list.map(a => a.id)), src = norm.secrets && Array.isArray(x.sessions) ? x.sessions : ACC.sessions;
+      ACC.sessions = src.filter(t => t && typeof t.t === 'string' && /^[a-f0-9]{64}$/i.test(t.t) && ids.has(t.a) && +t.e > Date.now()).slice(-4000);
+      saveAcc(); done.push('accounts');
+    } else skipped.push('accounts');
+  }
   if (ok('admin')) {
     if (isAdmin && d.admin && (HEXHASH.test(d.admin.h || '') || HEXHASH.test(d.admin.recovery || ''))) {
       if (HEXHASH.test(d.admin.h || '')) { RADIO_HASH = d.admin.h.toLowerCase(); saveJSON(ADMIN_FILE, { h: RADIO_HASH }, 0o600); }
@@ -526,10 +614,15 @@ const VENDOR_CDN = {
 // ---------- ICE servers (STUN always, TURN if configured) ----------
 // TURN_URL=turn:host:3478?transport=udp,turns:host:443?transport=tcp
 // and either TURN_USER + TURN_PASS, or TURN_SECRET (coturn "use-auth-secret" ephemeral credentials)
+function turnInfo() {
+  const urls = (process.env.TURN_URL || '').split(',').map(x => x.trim()).filter(Boolean);
+  const hosts = [...new Set(urls.map(u => { const m = /^(?:turns?|stuns?):([^:?\/]+)/i.exec(u); return m ? m[1] : ''; }).filter(Boolean))];
+  return { configured: urls.length > 0 && !!((process.env.TURN_USER && process.env.TURN_PASS) || process.env.TURN_SECRET), urls: urls.length, hosts, tls: urls.some(u => /^turns:/i.test(u)), tcp: urls.some(u => /transport=tcp/i.test(u) || /^turns:/i.test(u)) };
+}
 function iceServers() {
   // LAN / offline mode: riders are on the same hotspot or Wi-Fi, so direct "host" candidates are enough.
   // Skipping the public STUN servers avoids a long wait for answers that can never come without internet.
-  const list = lanActive() ? [] : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }];
+  const list = lanActive() ? [] : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478', 'stun:stun.cloudflare.com:3478', 'stun:stun2.l.google.com:19302'] }];
   const urls = (process.env.TURN_URL || '').split(',').map(s => s.trim()).filter(Boolean);
   if (urls.length) {
     let username = process.env.TURN_USER, credential = process.env.TURN_PASS;
@@ -677,6 +770,102 @@ function handler(req, res) {
       return J(res, 200, { ok: 1 });
     });
   }
+  // --- rider accounts (optional): register, sign in, session, and the admin approval queue ---
+  // Joining as a guest still works; an account just remembers the rider and unlocks the verified badge.
+  if (p === '/accounts/config') return J(res, 200, { ok: 1, requireApproval: ACC.requireApproval });
+  if (p === '/accounts/register' && req.method === 'POST') {
+    return readJSON(req, res, 8000, msg => {
+      if (accLimit('reg:' + ipOf(req), 10)) return J(res, 429, { err: 'slow' });
+      const name = clean(msg.name, 40).trim(), mobile = normMobile(msg.mobile), pw = typeof msg.password === 'string' ? msg.password : '';
+      if (name.length < 2) return J(res, 400, { err: 'name' });
+      if (!mobile) return J(res, 400, { err: 'mobile' });
+      if (pw.length < 8 || pw.length > 64) return J(res, 400, { err: 'password' });
+      if (ACC.accounts.length >= ACC_MAX) return J(res, 400, { err: 'limit' });
+      if (ACC.accounts.some(a => a.mobile === mobile)) return J(res, 409, { err: 'mobile_taken' });
+      const { s, h } = pwSet(pw);
+      const a = {
+        id: accId(), name, nickname: clean(msg.nickname, 24).trim(), chapter: clean(msg.chapter, 40).trim(),
+        bike: clean(msg.bike, 40).trim(), plate: clean(msg.plate, 16).trim().toUpperCase(), mobile, s, h,
+        status: ACC.requireApproval ? 'pending' : 'auto',
+        exp: clean(msg.exp, 20).trim(), ecName: clean(msg.ecName, 40).trim(), ecMobile: normMobile(msg.ecMobile) || clean(msg.ecMobile, 20).trim(),
+        blood: clean(msg.blood, 8).trim(), alerts: !!msg.alerts,
+        createdAt: new Date().toISOString(), decidedAt: '', decidedBy: ''
+      };
+      ACC.accounts.unshift(a); saveAcc();
+      logEv('admin', '🪪 New rider account: ' + a.name + ' (' + a.id + ')');
+      return J(res, 200, { ok: 1, status: a.status, rider: accMine(a), token: a.status === 'auto' ? newAccSession(a) : '' });
+    });
+  }
+  if (p === '/accounts/login' && req.method === 'POST') {
+    return readJSON(req, res, 4000, msg => {
+      if (accLimit('log:' + ipOf(req), 20)) return J(res, 429, { err: 'slow' });
+      const mobile = normMobile(msg.mobile), pw = typeof msg.password === 'string' ? msg.password : '';
+      if (!mobile || !pw) return J(res, 400, { err: 'bad' });
+      const a = ACC.accounts.find(x => x.mobile === mobile);
+      if (!pwOk(a || ACC_DUMMY, pw)) return J(res, 403, { err: 'credentials' });
+      if (a.status === 'rejected') return J(res, 403, { err: 'rejected' });
+      if (a.status === 'pending') return J(res, 403, { err: 'pending' });
+      return J(res, 200, { ok: 1, token: newAccSession(a), rider: accMine(a) });
+    });
+  }
+  if (p === '/accounts/logout' && req.method === 'POST') {
+    const tok = sessTok(req);
+    if (tok) { const t = crypto.createHash('sha256').update(tok).digest('hex'); ACC.sessions = ACC.sessions.filter(x => x.t !== t); saveAcc(); }
+    return J(res, 200, { ok: 1 });
+  }
+  if (p === '/accounts/me') {
+    const a = sessAcc(sessTok(req));
+    return J(res, 200, a ? { ok: 1, rider: accMine(a) } : { ok: 0, err: 'auth' });
+  }
+  if (p === '/admin/accounts') {
+    if (!can(hdrH(req), 'accounts.view')) return denied(res, hdrH(req));
+    const q = clean(P.get('q'), 40).trim().toLowerCase(), st = clean(P.get('status'), 12);
+    let items = ACC.accounts.map(accAdmin);
+    if (q) items = items.filter(a => (a.name + ' ' + a.id + ' ' + a.mobile + ' ' + a.chapter + ' ' + a.plate + ' ' + a.bike).toLowerCase().includes(q));
+    if (ACC_STATUS.includes(st)) items = items.filter(a => a.status === st);
+    const stats = { total: ACC.accounts.length, pending: 0, verified: 0, auto: 0, rejected: 0 };
+    for (const a of ACC.accounts) if (stats[a.status] !== undefined) stats[a.status]++;
+    return J(res, 200, { ok: 1, requireApproval: ACC.requireApproval, stats, items });
+  }
+  if (p === '/admin/accounts/decide' && req.method === 'POST') {
+    return readJSON(req, res, 2000, msg => {
+      if (!can(msg.h, 'accounts.manage')) return denied(res, msg.h);
+      const act = clean(msg.action, 12), who = (authOf(msg.h) || {}).name || 'Admin';
+      if (act === 'approveAll') {
+        let n = 0;
+        for (const a of ACC.accounts) if (a.status === 'pending') { a.status = 'verified'; a.decidedAt = new Date().toISOString(); a.decidedBy = who; n++; }
+        if (n) { saveAcc(); logEv('admin', '🪪 Approved ' + n + ' pending rider account' + (n === 1 ? '' : 's')); }
+        return J(res, 200, { ok: 1, approved: n });
+      }
+      const a = ACC.accounts.find(x => x.id === clean(msg.id, 16));
+      if (!a) return J(res, 404, { err: 'notfound' });
+      if (act === 'delete') {
+        ACC.accounts = ACC.accounts.filter(x => x !== a);
+        ACC.sessions = ACC.sessions.filter(x => x.a !== a.id);
+        saveAcc(); logEv('admin', '🗑️ Rider account removed: ' + a.name + ' (' + a.id + ')');
+        return J(res, 200, { ok: 1, deleted: a.id });
+      }
+      const status = act === 'approve' ? 'verified' : act === 'reject' ? 'rejected' : act === 'pending' ? 'pending' : '';
+      if (!status) return J(res, 400, { err: 'action' });
+      a.status = status; a.decidedAt = new Date().toISOString(); a.decidedBy = who;
+      if (status !== 'verified') ACC.sessions = ACC.sessions.filter(x => x.a !== a.id);
+      saveAcc();
+      logEv('admin', '🪪 Account ' + (status === 'verified' ? 'approved' : status === 'rejected' ? 'rejected' : 'set to pending') + ': ' + a.name + ' (' + a.id + ')');
+      return J(res, 200, { ok: 1, rider: accAdmin(a) });
+    });
+  }
+  if (p === '/admin/accounts/settings' && req.method === 'POST') {
+    return readJSON(req, res, 1000, msg => {
+      if (!can(msg.h, 'accounts.manage')) return denied(res, msg.h);
+      ACC.requireApproval = !!msg.requireApproval;
+      let auto = 0;
+      if (!ACC.requireApproval) for (const a of ACC.accounts) if (a.status === 'pending') { a.status = 'auto'; a.decidedAt = new Date().toISOString(); a.decidedBy = 'auto'; auto++; }
+      saveAcc();
+      logEv('admin', '🪪 Rider approval ' + (ACC.requireApproval ? 'ON' : 'OFF') + (auto ? ' — ' + auto + ' pending auto-approved' : ''));
+      return J(res, 200, { ok: 1, requireApproval: ACC.requireApproval, autoApproved: auto });
+    });
+  }
+
   // --- room preview for the login screen (only open, unlocked, registered rooms) ---
   if (p === '/room-info') {
     const rn = roomName(P.get('room')), c = rn && ROOMCFG.get(rn);
@@ -804,7 +993,7 @@ function handler(req, res) {
       if (!m) return J(res, 404, { err: 'nomember' });
       const e = EVM[rn] && EVM[rn][tkey(msg.evId, 40)], pid = clean(msg.pid, 20), ph = e && e.photos.find(x => x.id === pid);
       if (!ph) return J(res, 404, { err: 'nophoto' });
-      if (ph.n !== m.name && !can(msg.h, 'live.room')) return J(res, 403, { err: 'perm' });
+      if (ph.n !== m.name && !(can(msg.h, 'live.room') && inScope(msg.h, rn))) return J(res, 403, { err: 'perm' });
       e.photos = e.photos.filter(x => x.id !== pid); evmDelPhoto(pid); saveEvm();
       r.forEach(o => push(o, 'club', { k: 'evm', key: e.id, v: { kind: 'del' }, by: m.id, name: m.name }));
       return J(res, 200, { ok: 1, event: evmView(e) });
@@ -818,6 +1007,7 @@ function handler(req, res) {
       if (!m) return J(res, 404, { err: 'nomember' });
       if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
       if (!can(msg.h, 'live.room')) return denied(res, msg.h);
+      if (!inScope(msg.h, rn)) return scopeErr(res);
       const c = chats.get(rn); if (c) { c.msgs = []; c.files.clear(); c.bytes = 0; }
       r.forEach(o => push(o, 'chatclear', { by: m.name }));
       return J(res, 200, { ok: 1 });
@@ -829,8 +1019,8 @@ function handler(req, res) {
     if (!can(hdrH(req), 'rooms')) return denied(res, hdrH(req));
     purgeExpiredRooms();
     const pub = c => ({ name: c.name, pw: !!c.ph, locked: c.locked, max: c.max || 0, welcome: c.welcome || '', live: (rooms.get(c.name) || { size: 0 }).size, by: c.by || '', src: c.src || 'admin', createdAt: c.createdAt || '', lastUsed: c.lastUsed || '', joins: c.joins || 0, expDays: c.expDays || 0, expiresAt: c.expiresAt || '', daysLeft: expDaysLeft(c), expired: roomExpired(c) });
-    const open = [...rooms].filter(([n]) => !ROOMCFG.has(n)).map(([n, r]) => ({ name: n, live: r.size }));
-    return J(res, 200, { defaultMax: MAX_PER_ROOM, rooms: [...ROOMCFG.values()].map(pub), open, policy: { enforce: REG.enforce, hasKey: !!REG.createPh, contactLabel: REG.contactLabel, contactUrl: REG.contactUrl }, admin: authOf(hdrH(req)).role === 'admin' });
+    const open = [...rooms].filter(([n]) => !ROOMCFG.has(n) && inScope(hdrH(req), n)).map(([n, r]) => ({ name: n, live: r.size }));
+    return J(res, 200, { defaultMax: MAX_PER_ROOM, rooms: [...ROOMCFG.values()].filter(c => inScope(hdrH(req), c.name)).map(pub), open, policy: { enforce: REG.enforce, hasKey: !!REG.createPh, contactLabel: REG.contactLabel, contactUrl: REG.contactUrl }, admin: authOf(hdrH(req)).role === 'admin', scoped: !!roomsOf(hdrH(req)), myRooms: roomsOf(hdrH(req)) || [] });
   }
   if (p === '/admin/rooms/save' && req.method === 'POST') {
     return readJSON(req, res, 3000, msg => {
@@ -839,6 +1029,7 @@ function handler(req, res) {
       const name = roomName(msg.name); if (!name) return J(res, 400, { err: 'name' });
       const ph = typeof msg.ph === 'string' && HEXHASH.test(msg.ph) ? msg.ph.toLowerCase() : '';
       const old = ROOMCFG.get(name), isNew = !old;
+      if (roomsOf(msg.h) && (isNew || !inScope(msg.h, name))) return scopeErr(res);   // a room moderator edits only the rooms given to them
       if (isNew && ROOMCFG.size >= 500) return J(res, 400, { err: 'limit' });
       const c = old || { name, ph: '', locked: false, max: 0, welcome: '', createdAt: new Date().toISOString(), by: ACTOR || 'Admin', src: 'admin', lastUsed: '', joins: 0, expDays: 0, expiresAt: '' };
       const before = c.ph + '|' + c.locked;
@@ -863,7 +1054,7 @@ function handler(req, res) {
     return readJSON(req, res, 1000, msg => {
       if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
       if (!can(msg.h, 'rooms')) return denied(res, msg.h);
-      const name = roomName(msg.name); if (!ROOMCFG.has(name)) return J(res, 404, { err: 'notfound' });
+      const name = roomName(msg.name); if (roomsOf(msg.h)) return scopeErr(res); if (!ROOMCFG.has(name)) return J(res, 404, { err: 'notfound' });
       ROOMCFG.delete(name); saveRoomsCfg(); logEv('admin', '🚪 Room ' + name + (REG.enforce ? ' unregistered (riders can no longer enter)' : ' settings removed (now open)'));
       if (REG.enforce) { const r = rooms.get(name); if (r) [...r.keys()].forEach(id => drop(name, id)); }
       return J(res, 200, { ok: 1 });
@@ -889,7 +1080,7 @@ function handler(req, res) {
   // --- moderator accounts (admin only) ---
   if (p === '/admin/mods') {
     if (!okHash(hdrH(req))) return J(res, 403, { err: 'auth' });
-    return J(res, 200, { perms: Object.entries(PERMS).map(([id, v]) => ({ id, group: v[0], label: v[1] })), mods: MODS.map(m => ({ id: m.id, name: m.name, active: m.active, perms: m.perms || [], createdAt: m.createdAt })) });
+    return J(res, 200, { perms: Object.entries(PERMS).map(([id, v]) => ({ id, group: v[0], label: v[1] })), mods: MODS.map(m => ({ id: m.id, name: m.name, active: m.active, perms: m.perms || [], rooms: m.rooms || [], createdAt: m.createdAt })), roomList: [...new Set([...ROOMCFG.keys(), ...rooms.keys()])].sort() });
   }
   if (p === '/admin/mods/save' && req.method === 'POST') {
     return readJSON(req, res, 2000, msg => {
@@ -905,7 +1096,7 @@ function handler(req, res) {
       if (ph && (ph === RADIO_HASH || MODS.some(x => x !== m && x.h === ph))) return J(res, 409, { err: 'password_taken' });
       if (!m) { if (MODS.length >= 50) return J(res, 400, { err: 'limit' }); m = { id: crypto.randomUUID().slice(0, 12), createdAt: new Date().toISOString(), active: true }; MODS.push(m); logEv('admin', '🧑‍✈️ Added moderator ' + name); }
       else logEv('admin', '🧑‍✈️ Updated moderator ' + name);
-      m.name = name; m.perms = perms; if (ph) m.h = ph; if (typeof msg.active === 'boolean') m.active = msg.active;
+      m.name = name; m.perms = perms; if ('rooms' in msg) m.rooms = cleanModRooms(msg.rooms); if (ph) m.h = ph; if (typeof msg.active === 'boolean') m.active = msg.active;
       if (!saveMods()) return J(res, 500, { err: 'save' });
       return J(res, 200, { ok: 1 });
     });
@@ -923,14 +1114,17 @@ function handler(req, res) {
   // --- protected admin dashboard + rider moderation ---
   if (p === '/admin/stats') {
     if (!can(hdrH(req), 'live.view')) return denied(res, hdrH(req));
-    const active = [...rooms].map(([room, r]) => ({ room, count: r.size, riders: [...r].map(([rid, m]) => ({ id: rid, name: m.name, idleSeconds: Math.max(0, Math.floor((Date.now() - m.seen) / 1000)) })) }));
+    const active = [...rooms].filter(([room]) => inScope(hdrH(req), room)).map(([room, r]) => ({ room, count: r.size, riders: [...r].map(([rid, m]) => ({ id: rid, name: m.name, idleSeconds: Math.max(0, Math.floor((Date.now() - m.seen) / 1000)) })) }));
     const mu = process.memoryUsage();
-    return J(res, 200, { uptimeSeconds: Math.floor(process.uptime()), roomCount: rooms.size, riderCount: active.reduce((n, r) => n + r.count, 0), maxPerRoom: MAX_PER_ROOM, rooms: active.map(a => ({ ...a, chat: (chats.get(a.room) || { msgs: [] }).msgs.length })), stats: STATS, mem: Math.round(mu.rss / 1048576), heap: Math.round(mu.heapUsed / 1048576), node: process.version, ver: APP_VER, roomStats: roomStatRows(), news: NEWS.length, members: CLUB.members.length, rides: CLUB.rides.length, sosOpen: CLUB.sos.length });
+    return J(res, 200, { uptimeSeconds: Math.floor(process.uptime()), roomCount: active.length, riderCount: active.reduce((n, r) => n + r.count, 0), maxPerRoom: MAX_PER_ROOM, rooms: active.map(a => ({ ...a, chat: (chats.get(a.room) || { msgs: [] }).msgs.length })), stats: STATS, mem: Math.round(mu.rss / 1048576), heap: Math.round(mu.heapUsed / 1048576), node: process.version, ver: APP_VER, roomStats: roomStatRows(), news: NEWS.length, members: CLUB.members.length, rides: CLUB.rides.length, sosOpen: CLUB.sos.length,
+      sosOpenN: CLUB.sos.filter(x => x.status === 'Open').length, sosOpenList: CLUB.sos.filter(x => x.status === 'Open').slice(-3).reverse().map(x => ({ name: x.name, type: x.type, room: x.room, at: x.createdAt })),
+      turn: turnInfo(), persistent: !!process.env.DATA_DIR, sched: SCHED.length,
+      transport: (() => { let s = 0, l = 0; rooms.forEach(r => r.forEach(m => { if (m.sse) s++; else l++; })); return { sse: s, poll: l }; })() });
   }
   if (p === '/admin/stats.csv') {
     if (!can(hdrH(req), 'live.view')) return denied(res, hdrH(req));
     const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-    const csv = '\uFEFF' + ['Room,Rides (joins),Unique users,Peak riders,Total km,Top speed kph,Chat messages,SOS,First used,Last used'].concat(roomStatRows().map(r => [q(r.room), r.joins, r.users, r.peak, r.km, r.top, r.chat, r.sos, q(r.first ? new Date(r.first).toISOString() : ''), q(r.last ? new Date(r.last).toISOString() : '')].join(','))).join('\n');
+    const csv = '\uFEFF' + ['Room,Rides (joins),Unique users,Peak riders,Total km,Top speed kph,Chat messages,SOS,First used,Last used'].concat(roomStatRows().filter(r => inScope(hdrH(req), r.room)).map(r => [q(r.room), r.joins, r.users, r.peak, r.km, r.top, r.chat, r.sos, q(r.first ? new Date(r.first).toISOString() : ''), q(r.last ? new Date(r.last).toISOString() : '')].join(','))).join('\n');
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="sprint-room-stats.csv"', 'Cache-Control': 'no-store' }); return res.end(csv);
   }
   if (p === '/admin/export') {
@@ -1022,19 +1216,49 @@ function handler(req, res) {
       if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
       if (!can(msg.h, 'broadcast')) return denied(res, msg.h);
       const text = clean(msg.text, 400).trim(); if (!text) return J(res, 400, { err: 'empty' });
-      const level = ['info', 'warn', 'urgent'].includes(msg.level) ? msg.level : 'info', only = clean(msg.room, 40);
+      const level = ['info', 'warn', 'urgent'].includes(msg.level) ? msg.level : 'info', only = clean(msg.room, 40), sc = roomsOf(msg.h);
+      if (sc && only && !sc.includes(roomName(only))) return scopeErr(res);   // room moderator: own rooms only
       const style = BC_STYLES.includes(msg.style) ? msg.style : BCSTYLE;
       let sent = 0; const d = { text, level, style, t: Date.now() };
-      rooms.forEach((r, rn) => { if (only && rn !== only) return; r.forEach(o => { push(o, 'bcast', d); sent++; }); });
-      STATS.bcast++; logEv('admin', '📢 Broadcast (' + level + ') to ' + (only || 'all rooms') + ': ' + text.slice(0, 60));
+      rooms.forEach((r, rn) => { if (only && rn !== only) return; if (sc && !sc.includes(rn)) return; r.forEach(o => { push(o, 'bcast', d); sent++; }); });
+      STATS.bcast++; logEv('admin', '📢 Broadcast (' + level + ') to ' + (only || (sc ? 'my rooms' : 'all rooms')) + ': ' + text.slice(0, 60));
       return J(res, 200, { sent });
+    });
+  }
+  if (p === '/admin/sched') {
+    if (!can(hdrH(req), 'broadcast')) return denied(res, hdrH(req));
+    const sc = roomsOf(hdrH(req));
+    return J(res, 200, { items: SCHED.filter(x => !sc || (x.room && sc.includes(x.room))).sort((a, b) => a.at - b.at), now: Date.now() });
+  }
+  if (p === '/admin/sched/add' && req.method === 'POST') {
+    return readJSON(req, res, 4000, msg => {
+      if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
+      if (!can(msg.h, 'broadcast')) return denied(res, msg.h);
+      const text = clean(msg.text, 400).trim(); if (!text) return J(res, 400, { err: 'empty' });
+      const at = Math.floor(+msg.at); if (!Number.isFinite(at) || at < Date.now() - 30000 || at > Date.now() + 90 * 86400000) return J(res, 400, { err: 'time' });
+      if (SCHED.length >= 50) return J(res, 400, { err: 'full' });
+      const only = clean(msg.room, 40), sc = roomsOf(msg.h);
+      if (sc && (!only || !sc.includes(roomName(only)))) return scopeErr(res);        // room moderators: their own rooms only
+      const it = { id: crypto.randomUUID(), text, level: ['info', 'warn', 'urgent'].includes(msg.level) ? msg.level : 'info', room: only, at, by: ACTOR || 'Admin', style: BC_STYLES.includes(msg.style) ? msg.style : '' };
+      SCHED.push(it); saveSched(); logEv('admin', '⏰ Broadcast scheduled for ' + new Date(at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC: ' + text.slice(0, 50));
+      return J(res, 200, { ok: 1, id: it.id });
+    });
+  }
+  if (p === '/admin/sched/del' && req.method === 'POST') {
+    return readJSON(req, res, 1000, msg => {
+      if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
+      if (!can(msg.h, 'broadcast')) return denied(res, msg.h);
+      const sc = roomsOf(msg.h), id = clean(msg.id, 64), n = SCHED.length;
+      SCHED = SCHED.filter(x => !(x.id === id && (!sc || (x.room && sc.includes(x.room)))));
+      if (SCHED.length !== n) saveSched();
+      return J(res, 200, { ok: 1, removed: n - SCHED.length });
     });
   }
   if (p === '/admin/room' && req.method === 'POST') {
     return readJSON(req, res, 1000, msg => {
       if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
       if (!(can(msg.h, 'live.room') || can(msg.h, 'rooms'))) return denied(res, msg.h);
-      const rn = clean(msg.room, 40), r = rooms.get(rn); if (!r) return J(res, 404, { err: 'notfound' });
+      const rn = clean(msg.room, 40), r = rooms.get(rn); if (!inScope(msg.h, rn)) return scopeErr(res); if (!r) return J(res, 404, { err: 'notfound' });
       if (msg.action === 'close') { [...r.keys()].forEach(id => drop(rn, id)); logEv('admin', '⛔ Closed room ' + rn); return J(res, 200, { ok: 1 }); }
       if (msg.action === 'clearchat') { const c = chats.get(rn); if (c) { c.msgs = []; c.files.clear(); c.bytes = 0; } r.forEach(o => push(o, 'chatclear', { by: 'Admin' })); logEv('admin', '🧹 Cleared chat in ' + rn); return J(res, 200, { ok: 1 }); }
       return J(res, 400, { err: 'bad' });
@@ -1045,6 +1269,7 @@ function handler(req, res) {
       if (badLimit(ipOf(req))) return J(res, 429, { err: 'slow' });
       if (!can(msg.h, 'live.kick')) return denied(res, msg.h);
       const rn = clean(msg.room, 40), rid = clean(msg.riderId, 40), r = rooms.get(rn);
+      if (!inScope(msg.h, rn)) return scopeErr(res);
       if (!r || !r.has(rid)) return J(res, 404, { err: 'notfound' });
       logEv('admin', '👢 Kicked ' + ((r.get(rid) || {}).name || rid) + ' from ' + rn);
       drop(rn, rid);
@@ -1286,7 +1511,7 @@ function handler(req, res) {
 
   // --- radio admin check + YouTube lookups (audio only: only ids and titles are returned, never images) ---
   if (p === '/radio/check') { const a = authOf(hdrH(req)); return J(res, 200, { ok: !!a, radio: !!a && a.perms.includes('radio'), role: a ? a.role : '' }); }
-  if (p === '/admin/me') { const a = authOf(hdrH(req)); if (!a) return J(res, 403, { err: 'auth' }); return J(res, 200, { ok: 1, role: a.role, name: a.name, perms: a.perms }); }
+  if (p === '/admin/me') { const a = authOf(hdrH(req)); if (!a) return J(res, 403, { err: 'auth' }); return J(res, 200, { ok: 1, role: a.role, name: a.name, perms: a.perms, rooms: a.rooms || [] }); }
   if (p === '/yt/search') {
     if (!can(hdrH(req), 'radio')) return J(res, 200, { err: 'auth' });
     const qtxt = clean(P.get('q'), 100).trim();
@@ -1384,7 +1609,7 @@ if (!RADIO_HASH) console.warn('\n WARNING: no admin password set - Admin, radio 
 //    On a host without a persistent disk the flag disappears on every redeploy, so the file is re-imported each time: commit a fresh one before you push.
 // 2) if the site starts completely blank and an older saved copy exists in backups/, the newest usable one is imported.
 function isBlank() {
-  return !(CLUB.members.length || CLUB.rides.length || CLUB.sos.length || NEWS.length || ROOMCFG.size || MODS.length || TUNE.length || Object.keys(RSTAT).length || LOG.length);
+  return !(CLUB.members.length || CLUB.rides.length || CLUB.sos.length || NEWS.length || ROOMCFG.size || MODS.length || ACC.accounts.length || TUNE.length || Object.keys(RSTAT).length || LOG.length);
 }
 (function bootRestore() {
   try {
@@ -1404,7 +1629,7 @@ function isBlank() {
     }
     if (isBlank()) {
       const f = (() => { try { return fs.readdirSync(BK_DIR).filter(x => BK_FILE_RE.test(x)).map(x => ({ x, at: fs.statSync(path.join(BK_DIR, x)).mtimeMs })).sort((a, b) => b.at - a.at).map(o => o.x); } catch { return []; } })();
-      for (const name of f) { try { const n = normalizeBackup(JSON.parse(fs.readFileSync(path.join(BK_DIR, name), 'utf8'))); const c = n && backupCounts(n.data); if (c && (c.members || c.rides || c.news || c.rooms || c.moderators || c.tuneRuns || c.logEvents) && run(path.join(BK_DIR, name), 'blank start, ' + name)) break; } catch {} }
+      for (const name of f) { try { const n = normalizeBackup(JSON.parse(fs.readFileSync(path.join(BK_DIR, name), 'utf8'))); const c = n && backupCounts(n.data); if (c && (c.members || c.rides || c.news || c.rooms || c.moderators || c.accounts || c.tuneRuns || c.logEvents) && run(path.join(BK_DIR, name), 'blank start, ' + name)) break; } catch {} }
     }
   } catch (e) { console.error('auto-restore failed:', e.message); }
 })();

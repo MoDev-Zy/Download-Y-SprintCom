@@ -1,0 +1,37 @@
+/* perf.css v1.0.0 — smoother + faster: decorative loops off, no backdrop blur, no permanent GPU layers.
+   Functional motion is kept (speaking rings, equalizer, spinners, SOS / overspeed warnings, live dots). */
+
+/* 1) backdrop blur is the most expensive effect on phones — the tints behind it stay */
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:auto!important}
+.leaflet-container,.leaflet-pane,.maplibregl-canvas{will-change:auto!important}
+
+/* 2) decorative infinite animations → still (the resting style is the normal look) */
+.streaks i,.floaters,.fl,.fl>div,
+.rdrow::after,.go::after,.asph i,.flag,
+.rbike,.rbike .bk,.rbike .wh,.rbike .pf,.rbike .pf circle,.pt-na,.pt-nd,.pt-flow,.pt-bar,.pt-full,.pt-lt,.pt-sc .rev .pf circle,
+.lxgrid,.lxg,.lxg .b::after,.lxsp u,.lxd s,.lxw i,.lxo,.lxr,.lxm,.lxm::after,.lxt b,.lxq b,.lxf::before,.lxh,.lxrd,
+#splash.lx::after,#splash .lxm,#splash .lxt b,
+.wxe,.wxp,.wxp::before,.wxp .wxd u,.wi *,#wxr .wxe,
+.sp::after,.abo i,.abl,.abl::before,.abh h2,.abcg,.abca,.abcv,.abf2 svg,.whw::before,
+.bg,body::before,body:not(.selfov)::after,html[data-theme] .btn.go,
+#jbg *,.amb *,.rh::after,.rn b,.card,
+#join .head svg,.v26-ico,#join .btn.go::after,.v26-kicker i,#jf .dlrow .dli svg,
+.mk .halo::after,.mk.me .halo,.mk.mv .fx .sk,
+.leaflet-overlay-pane path.rflow,.rflow,
+.whsky i.tw,.whsign::before,.whsign::after,.whbulbs i,.whsh,.whst,.whrays,.whb #whgo:not(:disabled),.pp .pbody,
+.sxb,.sxdots s,.sxm,.sxm::after,.sxring,.sxorb,.sxn span,.sxl::before,
+.wpr.cheer .na,.wpr.cheer .fa,.wpr.cheer .pbody,.wpr.jump .na,.wpr.jump .fa,.wpr.jump .pbody,.wpr.jump .pt,
+.gm-empty .big,#whwin em,#whwin .wa,.whs #whwin em,.nvt.near .nvi b,.rch h3 i,.rcpc.g .rcpa,
+#sosfs::before{animation:none!important}
+
+/* 3) isolate each rider row / card so one speaking-ring repaint never re-lays-out the whole list */
+.peer,.rdrow,.tkn{contain:layout style}
+
+/* 4) more decorative loops off (rings, scans, stripes, vinyl spin, pulsing badges/dots) */
+.rr.mv .rr-a,.rdrow.playing .disc,.qvw i,.tkn::before,.tki,.nc .new,.ax-live i,#bcov .bh small::before,.rn small .dot.ok::after,
+#fRadio.playing::after,#rmRadio.playing::after,.bdg.on,.whs.s-win .whrays,.sosstr{animation:none!important}
+
+/* 5) lite mode (always on inside the Android app): no delay — short transitions, no text glow, no smooth-scroll lag */
+html{scroll-behavior:auto!important}
+html.lite *:not([class*=leaflet]):not([class*=maplibre]):not([class*=mapboxgl]),
+html.lite *::before,html.lite *::after{transition-duration:.12s!important;transition-delay:0s!important;text-shadow:none!important}

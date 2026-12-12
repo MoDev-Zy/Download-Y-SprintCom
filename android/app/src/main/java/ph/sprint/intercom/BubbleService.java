@@ -480,6 +480,7 @@ public class BubbleService extends Service {
         host.setOnTouchListener(null);
         final WebView w = MainActivity.web;
         pageIdle(false);
+        unfitWeb();
         try { if (w != null && w.getParent() == host) host.removeView(w); } catch (Exception e) { }
         if (hostAttached) { try { wm.removeView(host); } catch (Exception e) { } hostAttached = false; }
     }
@@ -611,6 +612,37 @@ public class BubbleService extends Service {
         try { wm.removeView(bubble); wm.addView(bubble, lp); } catch (Exception e) { }
     }
 
+    // The floating window shows the page "zoomed out": WebView lays the page out FW_SCALE times wider/taller, then the view is scaled down to fit,
+    // so more fits on screen and nothing looks oversized. Touch, keyboard and the page's own layout keep working (it is a plain View transform).
+    private static final float FW_SCALE = 0.85f;                         // 1.0 = old size; lower = smaller content / wider page (try 0.8 or 0.9)
+    private final View.OnLayoutChangeListener fwFit = (v, l, t, r, b, ol, ot, or2, ob) -> {
+        if (!winOn || ((r - l) == (or2 - ol) && (b - t) == (ob - ot))) return;
+        fitWeb();
+    };
+
+    // sizes the WebView to the host window divided by FW_SCALE and shrinks it back with a View scale (also follows the keyboard resizing the window)
+    private void fitWeb() {
+        final WebView w = MainActivity.web;
+        if (w == null || host == null || w.getParent() != host) return;
+        int hw = host.getWidth(), hh = host.getHeight();
+        if (hw <= 0 || hh <= 0) return;
+        int ww = Math.round(hw / FW_SCALE), wh = Math.round(hh / FW_SCALE);
+        ViewGroup.LayoutParams cur = w.getLayoutParams();
+        if (cur == null || cur.width != ww || cur.height != wh) {
+            FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(ww, wh, Gravity.TOP | Gravity.START);
+            w.setLayoutParams(f);
+        }
+        w.setPivotX(0f); w.setPivotY(0f);
+        w.setScaleX(FW_SCALE); w.setScaleY(FW_SCALE);
+    }
+
+    private void unfitWeb() {
+        final WebView w = MainActivity.web;
+        try { if (host != null) host.removeOnLayoutChangeListener(fwFit); } catch (Exception e) { }
+        if (w == null) return;
+        w.setScaleX(1f); w.setScaleY(1f); w.setPivotX(w.getWidth() / 2f); w.setPivotY(w.getHeight() / 2f);
+    }
+
     // Opens the app itself in a floating window under the head (the page lives in the background host window already).
     private boolean expandWin() {
         final WebView w = MainActivity.web;
@@ -622,8 +654,13 @@ public class BubbleService extends Service {
         int wy = dp(68);
         preX = lp.x; preY = lp.y;
 
-        FrameLayout.LayoutParams wl2 = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        final int winW = dm.widthPixels, winH = Math.max(dp(240), dm.heightPixels - wy - dp(2));
+        FrameLayout.LayoutParams wl2 = new FrameLayout.LayoutParams(Math.round(winW / FW_SCALE), Math.round(winH / FW_SCALE), Gravity.TOP | Gravity.START);
         w.setLayoutParams(wl2);
+        w.setPivotX(0f); w.setPivotY(0f);
+        w.setScaleX(FW_SCALE); w.setScaleY(FW_SCALE);
+        host.removeOnLayoutChangeListener(fwFit);
+        host.addOnLayoutChangeListener(fwFit);
 
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF0B1233);
@@ -669,6 +706,7 @@ public class BubbleService extends Service {
         removeMenu();
         winDot = null;
         if (was) fwClass(false);
+        unfitWeb();
         try {
             if (winHead != null) { host.removeView(winHead); winHead = null; }
             if (w != null && w.getParent() == host) w.setLayoutParams(new FrameLayout.LayoutParams(1, 1));
@@ -1011,7 +1049,7 @@ public class BubbleService extends Service {
                         va.start();
                     } else if (!longDone) {   // tap: open the app in the floating window / fold it back
                         if (winOn) collapseWin(true);
-                        else if (SystemClock.uptimeMillis() - winClosedAt > 400 && !expandWin()) openApp();   // no floating window possible: open the app
+                        else if (SystemClock.uptimeMillis() - winClosedAt > 400) openApp();   // floating window removed: the head always opens the normal full screen
                     }
                     return true;
                 }

@@ -548,4 +548,638 @@
     new MutationObserver(function () { if (!document.documentElement.classList.contains('fw')) fwClose(); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   } catch (e) {}
+
+  /* ================= premium glass: pointer spotlight on the lobby card ================= */
+  try {
+    var fine = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+    var lite = document.documentElement.classList.contains('lite');
+    var pgCard = document.querySelector('#join .card');
+    if (fine && !lite && pgCard) {
+      var pgRaf = 0, pgX = 50, pgY = -10;
+      var pgPaint = function () {
+        pgRaf = 0;
+        pgCard.style.setProperty('--pgx', pgX.toFixed(2) + '%');
+        pgCard.style.setProperty('--pgy', pgY.toFixed(2) + '%');
+      };
+      pgCard.addEventListener('pointermove', function (e) {
+        var r = pgCard.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        pgX = ((e.clientX - r.left) / r.width) * 100;
+        pgY = ((e.clientY - r.top) / r.height) * 100;
+        if (!pgRaf) pgRaf = requestAnimationFrame(pgPaint);
+      }, { passive: true });
+      pgCard.addEventListener('pointerleave', function () {
+        pgX = 50; pgY = -10;
+        if (!pgRaf) pgRaf = requestAnimationFrame(pgPaint);
+      }, { passive: true });
+    }
+  } catch (e) {}
+})();
+
+/* ================= rider accounts: login / register + admin queue ================= */
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var TOK = 'sprint_acc';
+  var me = null, accToken = '', cfg = null, mode = 'login', step = 1, built = false;
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function say(t) {
+    try { if (typeof window.toast === 'function') { window.toast(t); return; } } catch (e) {}
+    try {
+      var el = $('#toast');
+      if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+      el.textContent = t; el.classList.add('on');
+      clearTimeout(say.t); say.t = setTimeout(function () { el.classList.remove('on'); }, 2400);
+    } catch (e) {}
+  }
+  function readTok() { try { return localStorage.getItem(TOK) || ''; } catch (e) { return ''; } }
+  function writeTok(t) { try { t ? localStorage.setItem(TOK, t) : localStorage.removeItem(TOK); } catch (e) {} }
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = opts.headers || {};
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    if (opts.auth) headers.Authorization = 'Bearer ' + opts.auth;
+    return fetch(path, {
+      method: opts.method || 'GET', headers: headers, cache: 'no-store',
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; });
+    });
+  }
+
+  /* ---------- account strip on the join card ---------- */
+  /* the account card sits beside the avatar (Log in for guests, Log out when signed in); only if that row is missing it falls back to under the logo/title */
+  function placeBar() {
+    var bar = $('#accbar'), head = $('#jf .head'), mp = $('#join .me-prev');
+    if (!bar) return;
+    if (mp) {
+      // the account card always sits to the right of the avatar: "Log out" when signed in, "Log in" when guest
+      if (bar.parentNode !== mp) { var pv = $('#pv', mp); if (pv) pv.after(bar); else mp.appendChild(bar); }
+      mp.classList.add('hasacc');
+      mp.classList.toggle('isguest', !me);
+      return;
+    }
+    if (head && head.nextElementSibling !== bar) head.after(bar);
+  }
+  (function watchBar() {
+    var jf = $('#jf');
+    if (!jf || !window.MutationObserver) return;
+    var t = 0;
+    new MutationObserver(function () { clearTimeout(t); t = setTimeout(placeBar, 0); }).observe(jf, { childList: true, subtree: true });
+  })();
+  function paintBar() {
+    try { placeBar(); } catch (e) {}
+    try { prefill(); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('ysacc:change')); } catch (e) {}
+    var bar = $('#accbar');
+    if (!bar) return;
+    bar.hidden = false;
+    if (me) {
+      var initial = esc((me.nickname || me.name || '?').trim().slice(0, 1).toUpperCase());
+      var badge = (me.status === 'verified' || me.status === 'auto') ? '<span class="accbadge">✓ VERIFIED</span>' : '';
+      bar.innerHTML = '<div class="accwho"><span class="accav">' + initial + '</span><span class="acct"><b><span class="accnm">' +
+        esc(me.nickname || me.name) + '</span>' + badge + '</b><small><span class="accrd">Rider </span>ID ' + esc(me.id) + '<span class="accmob"> · ' + esc(me.mobile) + '</span></small></span>' +
+        '<button type="button" class="accout" id="accOut">Log out</button></div>';
+      var out = $('#accOut');
+      if (out) out.onclick = function () { logout(); };
+    } else {
+      bar.innerHTML = '<div class="accwho guest"><span class="acct"><b><span class="accnm">Guest</span></b><small>Not logged in</small></span>' +
+        '<button type="button" class="accout accin" id="accOpen">Log in</button></div>';
+      var open = $('#accOpen');
+      if (open) open.onclick = function () { openAuth('login'); };
+    }
+  }
+  function prefill() {
+    var el = $('#nm');
+    if (!el) return;
+    if (me) {
+      // logged in: the account name is copied in at once and the box is locked
+      var want = String(me.nickname || me.name || '').trim().slice(0, 16);
+      if (want && el.value !== want) {
+        el.value = want;
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      }
+      el.disabled = true; el.title = 'Name comes from your rider account';
+      el.dataset.accLock = '1';
+    } else if (el.dataset.accLock) {
+      el.disabled = false; el.removeAttribute('title'); delete el.dataset.accLock;
+    }
+  }
+  function logout() {
+    var t = accToken || readTok();
+    if (t) { try { api('/accounts/logout', { method: 'POST', auth: t }); } catch (e) {} }
+    accToken = ''; me = null; writeTok(''); paintBar(); say('Logged out');
+  }
+
+  /* ---------- overlay ---------- */
+  function build() {
+    if (built) return;
+    built = true;
+    var d = document.createElement('div');
+    d.id = 'accov';
+    d.hidden = true;
+    d.innerHTML = '<div class="acard" role="dialog" aria-modal="true" aria-labelledby="accTitle">' +
+      '<div class="aswitch"><div class="aseg" role="tablist" aria-label="Account">' +
+      '<button type="button" role="tab" data-m="login" aria-selected="true">Log in</button>' +
+      '<button type="button" role="tab" data-m="reg" aria-selected="false">Register</button></div>' +
+      '<button type="button" class="aclose" aria-label="Close">×</button></div>' +
+      '<div class="abody">' +
+      '<section class="apane" data-p="login">' +
+      '<div class="ahead"><h2 id="accTitle">Welcome back, rider</h2><p>Log in to prefill your rider name and show your verified badge on the road.</p></div>' +
+      '<div class="anote" id="accNote">Checking account settings…</div>' +
+      '<div class="af"><label for="alMobile">Mobile number</label><div class="ain"><input id="alMobile" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09XX XXX XXXX" maxlength="16"></div></div>' +
+      '<div class="af"><label for="alPass">Password</label><div class="ain"><input id="alPass" type="password" autocomplete="current-password" placeholder="Your password" maxlength="64"><button type="button" class="eye" id="alEye">Show</button></div></div>' +
+      '<div class="aerr" id="alErr" role="alert"></div>' +
+      '<button type="button" class="abtn" id="alGo">Log in</button>' +
+      '<div class="acenter">New here? <button type="button" class="alink" data-go="reg">Create a rider account</button></div>' +
+      '<div class="acenter"><button type="button" class="alink" id="accGuest">Continue as guest</button></div>' +
+      '</section>' +
+      '<section class="apane" data-p="reg" hidden>' +
+      '<div class="ahead"><h2>Create rider account</h2><p>Optional. You can always join as a guest without an account.</p></div>' +
+      '<div class="anote" id="accReqNote">Checking approval settings…</div>' +
+      '<div class="aprog"><i class="on"></i><i></i><i></i><span id="accStepN">1/3</span></div>' +
+      '<div data-step="1">' +
+      '<div class="af"><label for="arName">Full name</label><input id="arName" maxlength="40" autocomplete="name" placeholder="e.g. Marco Reyes" autocapitalize="words"></div>' +
+      '<div class="a2"><div class="af"><label for="arNick">Nickname</label><input id="arNick" maxlength="24" autocomplete="nickname" placeholder="e.g. Marco"></div>' +
+      '<div class="af"><label for="arMobile">Mobile number</label><input id="arMobile" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09XX XXX XXXX" maxlength="16"></div></div>' +
+      '<div class="a2"><div class="af"><label for="arPass">Password</label><div class="ain"><input id="arPass" type="password" autocomplete="new-password" placeholder="8+ characters" maxlength="64"><button type="button" class="eye" id="arEye">Show</button></div></div>' +
+      '<div class="af"><label for="arPass2">Confirm password</label><input id="arPass2" type="password" autocomplete="new-password" placeholder="Repeat password" maxlength="64"></div></div>' +
+      '<div class="aerr" id="arErr1" role="alert"></div>' +
+      '<button type="button" class="abtn" data-next="2">Continue</button>' +
+      '<div class="acenter"><button type="button" class="alink" data-go="login">Already have an account? Log in</button></div>' +
+      '</div>' +
+      '<div data-step="2" hidden>' +
+      '<div class="a2"><div class="af"><label for="arChapter">Chapter / club</label><input id="arChapter" maxlength="40" placeholder="e.g. Cavite Riders"></div>' +
+      '<div class="af"><label for="arBike">Bike</label><input id="arBike" maxlength="40" placeholder="e.g. Yamaha NMAX"></div></div>' +
+      '<div class="a2"><div class="af"><label for="arPlate">Plate no.</label><input id="arPlate" maxlength="16" autocapitalize="characters" placeholder="ABC 1234"></div>' +
+      '<div class="af"><label for="arExp">Years riding</label><input id="arExp" inputmode="numeric" maxlength="20" placeholder="e.g. 5"></div></div>' +
+      '<div class="af"><label for="arBlood">Blood type</label><select id="arBlood"><option value="">Prefer not to say</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>' +
+      '<div class="aerr" id="arErr2" role="alert"></div>' +
+      '<div class="arow"><button type="button" class="abtn ghost" data-back="1">Back</button><button type="button" class="abtn" data-next="3">Continue</button></div>' +
+      '</div>' +
+      '<div data-step="3" hidden>' +
+      '<div class="a2"><div class="af"><label for="arEcName">Emergency contact</label><input id="arEcName" maxlength="40" placeholder="Contact name"></div>' +
+      '<div class="af"><label for="arEcMobile">Contact number</label><input id="arEcMobile" type="tel" inputmode="numeric" maxlength="16" placeholder="09XX XXX XXXX"></div></div>' +
+      '<label class="achk"><input type="checkbox" id="arAlerts" checked> Share my emergency contact with the admin when I send an SOS.</label>' +
+      '<p class="hint" style="margin:0 0 10px;color:var(--tx2);font-size:11.5px;line-height:1.45">Your number is never shown publicly. You can join rooms as a guest anytime.</p>' +
+      '<div class="aerr" id="arErr3" role="alert"></div>' +
+      '<div class="arow"><button type="button" class="abtn ghost" data-back="2">Back</button><button type="button" class="abtn" id="arGo">Create account</button></div>' +
+      '</div>' +
+      '</section>' +
+      '<section class="apane" data-p="done" hidden></section>' +
+      '</div></div>';
+    document.body.appendChild(d);
+
+    d.addEventListener('click', function (e) {
+      if (e.target === d) closeAuth();
+      var close = e.target.closest('.aclose');
+      if (close) closeAuth();
+      var seg = e.target.closest('[data-m]');
+      if (seg) setMode(seg.getAttribute('data-m'));
+      var go = e.target.closest('[data-go]');
+      if (go) setMode(go.getAttribute('data-go'));
+      var nx = e.target.closest('[data-next]');
+      if (nx) nextStep(+nx.getAttribute('data-next'));
+      var bk = e.target.closest('[data-back]');
+      if (bk) nextStep(+bk.getAttribute('data-back'));
+      if (e.target.closest('#accGuest')) closeAuth();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !d.hidden) closeAuth();
+    });
+
+    toggleEye($('#alEye'), $('#alPass'));
+    toggleEye($('#arEye'), $('#arPass'));
+    $('#alGo').onclick = doLogin;
+    $('#arGo').onclick = doRegister;
+    $('#alPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+    $('#alMobile').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#alPass').focus(); } });
+  }
+
+  function toggleEye(btn, input) {
+    if (!btn || !input) return;
+    btn.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+  }
+
+  function setMode(m) {
+    mode = m === 'reg' ? 'reg' : 'login';
+    var card = $('#accov .acard');
+    if (!card) return;
+    card.querySelectorAll('.aseg button').forEach(function (b) {
+      var on = b.getAttribute('data-m') === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    card.querySelectorAll('.apane').forEach(function (p) {
+      p.hidden = p.getAttribute('data-p') !== mode;
+    });
+    if (mode === 'reg') setStep(1);
+    var f = mode === 'reg' ? $('#arName') : $('#alMobile');
+    setTimeout(function () { try { f && f.focus({ preventScroll: true }); } catch (e) {} }, 300);
+  }
+
+  function setStep(n) {
+    step = Math.max(1, Math.min(3, n));
+    var root = $('#accov .apane[data-p="reg"]');
+    if (!root) return;
+    root.querySelectorAll('[data-step]').forEach(function (s) {
+      s.hidden = +s.getAttribute('data-step') !== step;
+    });
+    root.querySelectorAll('.aprog i').forEach(function (bar, i) {
+      bar.classList.toggle('on', i < step);
+    });
+    var lbl = $('#accStepN');
+    if (lbl) lbl.textContent = step + '/3';
+    var focus = root.querySelector('[data-step="' + step + '"] input');
+    if (focus) setTimeout(function () { try { focus.focus({ preventScroll: true }); } catch (e) {} }, 120);
+  }
+
+  function nextStep(n) {
+    if (n === 2) {
+      var err = $('#arErr1'); err.textContent = '';
+      var name = $('#arName').value.trim(), mobile = $('#arMobile').value.replace(/\D/g, '');
+      var pw = $('#arPass').value, pw2 = $('#arPass2').value;
+      if (name.length < 2) { err.textContent = 'Enter your full name.'; $('#arName').focus(); return; }
+      if (mobile.length < 10) { err.textContent = 'Enter a valid mobile number (e.g. 0917 123 4567).'; $('#arMobile').focus(); return; }
+      if (pw.length < 8) { err.textContent = 'Use at least 8 characters for your password.'; $('#arPass').focus(); return; }
+      if (pw !== pw2) { err.textContent = 'Passwords do not match.'; $('#arPass2').focus(); return; }
+    }
+    setStep(n);
+  }
+
+  function busy(btn, on, label) {
+    if (!btn) return;
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || 'Please wait…'; btn.disabled = true; }
+    else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+  }
+
+  function doLogin() {
+    var err = $('#alErr'), btn = $('#alGo');
+    err.textContent = '';
+    var mobile = $('#alMobile').value.replace(/\s+/g, ''), pw = $('#alPass').value;
+    if (!mobile || !pw) { err.textContent = 'Enter your mobile number and password.'; return; }
+    busy(btn, true, 'Signing in…');
+    api('/accounts/login', { method: 'POST', body: { mobile: mobile, password: pw } }).then(function (r) {
+      busy(btn, false);
+      var d = r.data || {};
+      if (d.ok) {
+        accToken = d.token; me = d.rider; writeTok(accToken);
+        paintBar(); prefill(); say('Welcome back, ' + (me.nickname || me.name) + '!');
+        closeAuth();
+        return;
+      }
+      if (d.err === 'pending') err.textContent = 'Your account is still waiting for admin approval. You can join as a guest for now.';
+      else if (d.err === 'rejected') err.textContent = 'This account was rejected. Contact the admin or register again with another number.';
+      else if (d.err === 'credentials') err.textContent = 'Wrong mobile number or password.';
+      else if (d.err === 'slow' || r.status === 429) err.textContent = 'Too many attempts. Wait a minute and try again.';
+      else err.textContent = 'Could not log in. Check your connection and try again.';
+    }).catch(function () {
+      busy(btn, false); err.textContent = 'No connection. Try again.';
+    });
+  }
+
+  function doRegister() {
+    var err = $('#arErr3'), btn = $('#arGo');
+    err.textContent = '';
+    var body = {
+      name: $('#arName').value.trim(), nickname: $('#arNick').value.trim(),
+      mobile: $('#arMobile').value.replace(/\s+/g, ''), password: $('#arPass').value,
+      chapter: $('#arChapter').value.trim(), bike: $('#arBike').value.trim(), plate: $('#arPlate').value.trim(),
+      exp: $('#arExp').value.trim(), blood: $('#arBlood').value, ecName: $('#arEcName').value.trim(),
+      ecMobile: $('#arEcMobile').value.replace(/\s+/g, ''), alerts: $('#arAlerts').checked
+    };
+    if (!$('#arName').value.trim() || $('#arPass').value.length < 8) { setStep(1); nextStep(2); return; }
+    busy(btn, true, 'Creating…');
+    api('/accounts/register', { method: 'POST', body: body }).then(function (r) {
+      busy(btn, false);
+      var d = r.data || {};
+      if (d.ok) {
+        if (d.token) {
+          accToken = d.token; me = d.rider; writeTok(accToken);
+          paintBar(); prefill();
+        }
+        try { showDone(d.rider, d.status === 'pending'); } catch (e) { try { console.error(e); } catch (x) {} }
+        try { window.dispatchEvent(new CustomEvent('ysacc:registered', { detail: d })); } catch (e) {}
+        return;
+      }
+      if (d.err === 'mobile_taken') err.textContent = 'That number already has an account. Log in instead.';
+      else if (d.err === 'mobile') err.textContent = 'Enter a valid PH mobile number.';
+      else if (d.err === 'password') err.textContent = 'Password must be 8–64 characters.';
+      else if (d.err === 'name') err.textContent = 'Enter your full name.';
+      else if (d.err === 'slow' || r.status === 429) err.textContent = 'Too many attempts. Wait a minute and try again.';
+      else err.textContent = 'Could not create the account. Try again.';
+    }).catch(function () {
+      busy(btn, false); err.textContent = 'No connection. Try again.';
+    });
+  }
+
+  function showDone(rider, pending) {
+    var pane = $('#accov .apane[data-p="done"]');
+    if (!pane) return;
+    pane.innerHTML = '<div class="adone"><div class="aic' + (pending ? ' warn' : '') + '">' + (pending ? '⏳' : '✅') + '</div>' +
+      '<h2>' + (pending ? 'Account received!' : 'You are verified!') + '</h2>' +
+      '<p>' + (pending ? 'Your rider account is now in the admin approval queue. You can still join rooms as a guest while you wait.' : 'Your account is active. Your rider name is prefilled on the join screen.') + '</p>' +
+      '<div class="aid"><small>Y-SprintCom Rider ID</small><b>' + esc(rider.name) + '</b><span class="am">' + esc(rider.id) + ' · ' + esc(rider.mobile) + '</span><span class="ast">' + (pending ? 'Pending' : 'Verified') + '</span></div>' +
+      '<button type="button" class="abtn" id="accDoneClose">' + (pending ? 'Join as guest' : 'Start riding') + '</button>' +
+      (pending ? '<div class="acenter" style="margin-top:9px">You can close this and check back after the admin approves it.</div>' : '') +
+      '</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#accov .apane'), function (p) { p.hidden = p.getAttribute('data-p') !== 'done'; });
+    var seg = $('#accov .aseg');
+    if (seg) seg.style.visibility = 'hidden';
+    var b = $('#accDoneClose');
+    if (b) b.onclick = closeAuth;
+  }
+
+  function loadCfg() {
+    api('/accounts/config').then(function (r) {
+      if (r.data && r.data.ok) { cfg = r.data; paintNote(); }
+    }).catch(function () { paintNote(); });
+  }
+  function paintNote() {
+    var req = !cfg || cfg.requireApproval !== false;
+    var loginNote = $('#accNote'), regNote = $('#accReqNote');
+    if (loginNote) loginNote.innerHTML = req
+      ? '<span aria-hidden="true">🛡️</span><span><b>Admin approval is ON.</b> New accounts can log in after the admin approves them.</span>'
+      : '<span aria-hidden="true">⚡</span><span><b>Auto-approval is ON.</b> New accounts are verified instantly.</span>';
+    if (regNote) regNote.innerHTML = req
+      ? '<span aria-hidden="true">🛡️</span><span><b>Admin approval required.</b> You can join as a guest while waiting.</span>'
+      : '<span aria-hidden="true">⚡</span><span><b>Instant verification.</b> Your account is approved right away.</span>';
+  }
+
+  function openAuth(m) {
+    build();
+    var d = $('#accov');
+    d.hidden = false;
+    document.documentElement.classList.add('acc-lock');
+    trackViewport(true);
+    var seg = d.querySelector('.aseg');
+    if (seg) seg.style.visibility = '';
+    d.querySelectorAll('.aerr').forEach(function (e) { e.textContent = ''; });
+    setMode(m || 'login');
+    loadCfg();
+  }
+  function closeAuth() {
+    var d = $('#accov');
+    if (!d) return;
+    d.hidden = true;
+    document.documentElement.classList.remove('acc-lock');
+    trackViewport(false);
+  }
+
+  /* Keep the auth overlay glued to the *visual* viewport so the iOS keyboard
+     doesn't pan/jump the page (that was the blinking). */
+  var vvOn = false, vvRaf = 0;
+  function vvApply() {
+    vvRaf = 0;
+    var d = $('#accov'), vv = window.visualViewport;
+    if (!d || d.hidden || !vv) return;
+    var h = Math.round(vv.height), t = Math.round(vv.offsetTop);
+    if (d._h !== h) { d._h = h; d.style.setProperty('--accvh', h + 'px'); }
+    if (d._t !== t) { d._t = t; d.style.setProperty('--accvt', t + 'px'); }
+    var kb = (window.innerHeight - h) > 120;
+    if (d._kb !== kb) { d._kb = kb; d.classList.toggle('kb', kb); }
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+  }
+  function vvQueue() { if (!vvRaf) vvRaf = requestAnimationFrame(vvApply); }
+  function trackViewport(on) {
+    var vv = window.visualViewport, d = $('#accov');
+    if (!vv || on === vvOn) { if (on) vvApply(); return; }
+    vvOn = on;
+    var fn = on ? 'addEventListener' : 'removeEventListener';
+    vv[fn]('resize', vvQueue); vv[fn]('scroll', vvQueue);
+    if (on) vvApply();
+    else if (d) { d._h = d._t = d._kb = undefined; d.classList.remove('kb'); d.style.removeProperty('--accvh'); d.style.removeProperty('--accvt'); }
+  }
+
+  function restore() {
+    paintBar();
+    var t = readTok();
+    if (!t) return;
+    accToken = t;
+    api('/accounts/me', { auth: t }).then(function (r) {
+      if (r.data && r.data.ok) { me = r.data.rider; paintBar(); prefill(); }
+      else { accToken = ''; writeTok(''); paintBar(); }
+    }).catch(function () { paintBar(); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore);
+  else restore();
+
+  /* small public API so the rider profile can show / sync the account */
+  window.ysAcc = {
+    me: function () { return me; },
+    verified: function () { return !!me && (me.status === 'verified' || me.status === 'auto'); },
+    login: function () { openAuth('login'); },
+    // re-read the account from the server (picks up an admin approval) -> Promise<rider|null>
+    sync: function () {
+      var t = accToken || readTok();
+      if (!t) return Promise.resolve(null);
+      return api('/accounts/me', { auth: t }).then(function (r) {
+        if (r.data && r.data.ok) { me = r.data.rider; accToken = t; paintBar(); return me; }
+        if (r.status === 200 || r.status === 401) { accToken = ''; me = null; writeTok(''); paintBar(); }
+        return null;
+      }).catch(function () { return undefined; });   // undefined = offline, keep what we have
+    }
+  };
+
+  /* ================= admin: rider account management ================= */
+  window.axAccounts = function (host, getH, canManage) {
+    if (!host) return;
+    var manage = canManage !== false;
+    var h = typeof getH === 'function' ? getH() : getH;
+    var DATA = { items: [], stats: {}, requireApproval: true };
+    var filter = 'all', q = '';
+
+    host.innerHTML = '<h4 style="margin-top:6px">🪪 Rider accounts</h4>' +
+      '<p style="color:var(--tx2);font-size:12.5px;margin:0 0 10px">Approve, reject and manage rider accounts. Guests can still join without one.</p>' +
+      '<div class="accToggle"><div class="txt"><b>Require admin approval</b><small id="accReqDesc">Checking…</small></div><div class="accSw on" id="accReqSw" role="switch" tabindex="0" aria-checked="true"></div></div>' +
+      '<div class="accStat">' +
+      '<div><small>Total</small><b id="accSTotal">–</b></div>' +
+      '<div class="pend"><small>Pending</small><b id="accSPending">–</b></div>' +
+      '<div class="ver"><small>Verified</small><b id="accSVerified">–</b></div>' +
+      '<div><small>Rejected</small><b id="accSRejected">–</b></div></div>' +
+      '<div id="accBulk"></div>' +
+      '<input class="accSearch" id="accSearch" type="search" placeholder="Search name, ID, number, chapter, plate…" autocomplete="off">' +
+      '<div class="accTabs" id="accTabs"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="pending">Pending</button><button type="button" data-f="verified">Verified</button><button type="button" data-f="auto">Auto</button><button type="button" data-f="rejected">Rejected</button></div>' +
+      '<div id="accList"><div class="accEmpty">Loading accounts…</div></div>';
+
+    var list = $('#accList', host), tabs = $('#accTabs', host), sw = $('#accReqSw', host), desc = $('#accReqDesc', host);
+    if (!manage) { var tgl = host.querySelector('.accToggle'); if (tgl) tgl.style.display = 'none'; }
+
+    function load() {
+      list.innerHTML = '<div class="accEmpty">Loading accounts…</div>';
+      api('/admin/accounts', { auth: h }).then(function (r) {
+        if (r.status === 403) { list.innerHTML = '<div class="accEmpty"><b>🔒</b>Admin session expired. Close the dashboard and log in again.</div>'; return; }
+        if (!r.data || !r.data.ok) { list.innerHTML = '<div class="accEmpty"><b>⚠️</b>Could not load accounts.</div>'; return; }
+        DATA = r.data;
+        paint();
+      }).catch(function () {
+        list.innerHTML = '<div class="accEmpty"><b>⚠️</b>No connection. Check your network and try again.</div>';
+      });
+    }
+
+    function paint() {
+      var s = DATA.stats || {};
+      $('#accSTotal', host).textContent = s.total || 0;
+      $('#accSPending', host).textContent = s.pending || 0;
+      $('#accSVerified', host).textContent = (s.verified || 0) + (s.auto || 0);
+      $('#accSRejected', host).textContent = s.rejected || 0;
+      var req = !!DATA.requireApproval;
+      sw.classList.toggle('on', req);
+      sw.setAttribute('aria-checked', req ? 'true' : 'false');
+      desc.textContent = req ? 'New riders stay Pending until you approve them.' : 'Auto-approval is ON — new riders are verified instantly.';
+
+      var bulk = $('#accBulk', host);
+      var pending = DATA.items.filter(function (a) { return a.status === 'pending'; }).length;
+      bulk.innerHTML = (manage && pending) ? '<div class="accBulk"><span><b>' + pending + '</b> rider' + (pending === 1 ? '' : 's') + ' waiting for review</span><button type="button" id="accApproveAll">Approve all</button></div>' : (pending ? '<div class="accBulk"><span><b>' + pending + '</b> rider' + (pending === 1 ? '' : 's') + ' waiting for review</span></div>' : '');
+      var all = $('#accApproveAll', host);
+      if (all) all.onclick = function () {
+        all.disabled = true; all.textContent = 'Approving…';
+        api('/admin/accounts/decide', { method: 'POST', auth: h, body: { h: h, action: 'approveAll' } }).then(function (r) {
+          if (r.data && r.data.ok) { say('Approved ' + (r.data.approved || 0) + ' rider' + (r.data.approved === 1 ? '' : 's')); load(); }
+          else { all.disabled = false; all.textContent = 'Approve all'; say('Could not approve accounts'); }
+        }).catch(function () { all.disabled = false; all.textContent = 'Approve all'; say('No connection'); });
+      };
+
+      var items = DATA.items.filter(function (a) {
+        if (filter !== 'all' && a.status !== filter) return false;
+        if (!q) return true;
+        return ((a.name || '') + ' ' + (a.id || '') + ' ' + (a.mobile || '') + ' ' + (a.chapter || '') + ' ' + (a.plate || '') + ' ' + (a.bike || '')).toLowerCase().indexOf(q) >= 0;
+      });
+      if (!items.length) {
+        list.innerHTML = '<div class="accEmpty"><b>🪪</b>' + (q || filter !== 'all' ? 'No accounts match this filter.' : 'No rider accounts yet. They will appear here after someone registers.') + '</div>';
+        return;
+      }
+      list.innerHTML = items.map(row).join('');
+    }
+
+    function row(a) {
+      var initial = esc((a.name || '?').trim().slice(0, 1).toUpperCase());
+      var pill = '<span class="accPill ' + esc(a.status) + '">' + esc(a.status) + '</span>';
+      var meta = [a.id, a.mobile, a.chapter, a.plate, a.bike, a.since ? 'Since ' + a.since : ''].filter(Boolean)
+        .map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
+      var acts = '';
+      if (manage) {
+        var okd = a.status === 'verified' || a.status === 'auto';
+        if (!okd) acts += '<button type="button" class="ok" data-act="approve" data-id="' + esc(a.id) + '">Approve</button>';
+        if (!okd && a.status !== 'rejected') acts += '<button type="button" class="no" data-act="reject" data-id="' + esc(a.id) + '">Reject</button>';
+        if (okd) acts += '<button type="button" data-act="pending" data-id="' + esc(a.id) + '">Revoke approval</button>';
+        else if (a.status !== 'pending') acts += '<button type="button" data-act="pending" data-id="' + esc(a.id) + '">Pending</button>';
+        acts += '<button type="button" class="del" data-act="delete" data-id="' + esc(a.id) + '">Remove</button>';
+      }
+      return '<div class="accRow"><div class="accTop"><span class="accAva">' + initial + '</span>' +
+        '<span class="accName"><b>' + esc(a.name) + '</b><small>' + esc(a.name) + ' · ' + esc(a.id) + '</small></span>' + pill + '</div>' +
+        '<div class="accMeta">' + meta + '</div><div class="accActs">' + acts + '</div></div>';
+    }
+
+    list.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-act]');
+      if (!b) return;
+      var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+      if (act === 'delete' && !confirm('Remove rider account ' + id + ' permanently?')) return;
+      b.disabled = true;
+      api('/admin/accounts/decide', { method: 'POST', auth: h, body: { h: h, id: id, action: act } }).then(function (r) {
+        if (r.data && r.data.ok) {
+          var msg = act === 'approve' ? 'Rider approved' : act === 'reject' ? 'Rider rejected' : act === 'delete' ? 'Account removed' : 'Set back to pending';
+          say(msg); load();
+        } else { b.disabled = false; say('Action failed. Try again.'); }
+      }).catch(function () { b.disabled = false; say('No connection'); });
+    });
+
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-f]');
+      if (!b) return;
+      filter = b.getAttribute('data-f');
+      tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
+
+    var search = $('#accSearch', host);
+    var timer = 0;
+    search.addEventListener('input', function () {
+      clearTimeout(timer); timer = setTimeout(function () { q = search.value.trim().toLowerCase(); paint(); }, 120);
+    });
+
+    function setReq(next) {
+      sw.classList.toggle('on', next);
+      sw.setAttribute('aria-checked', next ? 'true' : 'false');
+      api('/admin/accounts/settings', { method: 'POST', auth: h, body: { h: h, requireApproval: next } }).then(function (r) {
+        if (r.data && r.data.ok) {
+          DATA.requireApproval = !!r.data.requireApproval;
+          if (r.data.autoApproved) say('Approval OFF — ' + r.data.autoApproved + ' pending rider' + (r.data.autoApproved === 1 ? '' : 's') + ' auto-approved');
+          else say(DATA.requireApproval ? 'Admin approval is ON' : 'Admin approval is OFF');
+          load();
+        } else { sw.classList.toggle('on', !next); sw.setAttribute('aria-checked', !next ? 'true' : 'false'); say('Could not save the setting'); }
+      }).catch(function () { sw.classList.toggle('on', !next); sw.setAttribute('aria-checked', !next ? 'true' : 'false'); say('No connection'); });
+    }
+    sw.addEventListener('click', function () { setReq(!sw.classList.contains('on')); });
+    sw.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setReq(!sw.classList.contains('on')); } });
+
+    load();
+  };
+})();
+
+/* typing mode: toggled while a text field has focus (see enhance.css) */
+(function () {
+  var root = document.documentElement, t = 0;
+  function isField(el) {
+    if (!el || !el.tagName) return false;
+    var n = el.tagName;
+    if (n === 'TEXTAREA' || n === 'SELECT') return true;
+    if (n !== 'INPUT') return false;
+    return !/^(checkbox|radio|range|color|button|submit|file)$/i.test(el.type || 'text');
+  }
+  document.addEventListener('focusin', function (e) {
+    if (!isField(e.target)) return;
+    clearTimeout(t); root.classList.add('typing');
+  }, true);
+  document.addEventListener('focusout', function () {
+    clearTimeout(t);
+    t = setTimeout(function () { if (!isField(document.activeElement)) root.classList.remove('typing'); }, 250);
+  }, true);
+})();
+
+/* outlined labels: the label sits on the textbox border (join card) */
+(function () {
+  var root = document.documentElement;
+  function sample() {
+    try {
+      var body = getComputedStyle(document.body).backgroundColor;
+      var nm = document.getElementById('nm'), cs = nm && getComputedStyle(nm);
+      var c = cs && cs.backgroundColor, bi = cs && cs.backgroundImage;
+      if (bi && bi.indexOf('gradient') > -1) { var m = bi.match(/rgba?\([^)]+\)/); if (m) c = m[0]; }
+      if (!c || /rgba\([^)]*,\s*0\)$/.test(c) || c === 'transparent') c = body;
+      root.style.setProperty('--olt', body);
+      root.style.setProperty('--olb', c);
+    } catch (e) {}
+  }
+  function mk(host, text) {
+    if (!host || host.querySelector(':scope > .olt')) return;
+    var s = document.createElement('span');
+    s.className = 'olt'; s.setAttribute('aria-hidden', 'true'); s.textContent = text;
+    host.appendChild(s);
+  }
+  function init() {
+    var jf = document.getElementById('jf'); if (!jf) return;
+    var nrow = jf.querySelector('.nrow'), rmrow = jf.querySelector('.rmrow');
+    var nmw = nrow && nrow.querySelector('.nmw');
+    if (nmw) mk(nmw, 'Rider name');
+    if (nrow) { nrow.classList.add('olh'); mk(nrow, 'No.'); }
+    if (rmrow) { rmrow.classList.add('olh'); mk(rmrow, 'Room code'); }
+    root.classList.add('ol-on');
+    sample();
+    new MutationObserver(sample).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+    setTimeout(sample, 600);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 0); });
+  else setTimeout(init, 0);
 })();

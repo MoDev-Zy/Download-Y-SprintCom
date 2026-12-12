@@ -5,7 +5,7 @@
 <title>Y-SprintCom Tuning</title>
 <meta name="theme-color" content="#041a6e">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light;--bg:#eef3fb;--card:#fff;--ink:#0a1a3a;--mute:#5a6785;--line:#d6dfef;--acc:#e4002b;--accSoft:rgba(228,0,43,.1);--grn:#1f9d55;--blu:#0033a0;--disc:#dfe7f5;--arm:#8fa3c7;--belt:#14213d;
 --e1:0 1px 2px rgba(0,33,115,.12),0 2px 6px rgba(0,33,115,.08);--e2:0 2px 6px rgba(0,33,115,.18),0 4px 12px rgba(0,33,115,.1);--e3:0 6px 16px rgba(0,33,115,.25),0 2px 4px rgba(0,33,115,.15);
@@ -746,6 +746,17 @@ html{scroll-behavior:smooth}
 @keyframes tsUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#tsplash *{animation:none!important}#tsplash .tsk i{width:100%}}
 </style>
+<style id="fwLite">
+/* ===== chat-head (floating window) lite mode: no blur, no shadows, no looping animation => smooth in the small overlay ===== */
+html.fw *,html.fw *::before,html.fw *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important;transition-delay:0s!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important;scroll-behavior:auto!important}
+html.fw *:not(:focus-visible){box-shadow:none!important}
+html.fw *{filter:none!important;will-change:auto!important}
+html.fw button,html.fw .card{-webkit-tap-highlight-color:transparent}
+html.fw #rsSheet .bd{background:#02061ce6}
+</style>
+<script>try{if(window.parent!==window&&parent.document.documentElement.classList.contains('fw'))document.documentElement.classList.add('fw')}catch(e){}</script>
+<style id="tperf">*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:auto!important}
+#splash .lg,.cw-p,.cw-a,.appbar img,.bcard .big,button.go::after,body.racing .stage,body.racing button.go,#rsFab,#rsFab::before,#rsSheet .hd .tr svg,.rsEmpty .big,.pod .crown{animation:none!important}</style>
 </head>
 <body>
 <div id="tsplash" role="status" aria-label="Loading Y-SprintCom Tuning">
@@ -1616,7 +1627,7 @@ var cvs=$('cv'),ctx=cvs.getContext('2d');
 var _colC=null,_colT=0;function col(n){var now=performance.now();if(!_colC||now-_colT>500){var cs=getComputedStyle(document.getElementById('cv'));_colC={'--line':cs.getPropertyValue('--line').trim(),'--mute':cs.getPropertyValue('--mute').trim(),'--acc':cs.getPropertyValue('--acc').trim(),'--blu':cs.getPropertyValue('--blu').trim(),'--ink':cs.getPropertyValue('--ink').trim()};_colT=now;}return _colC[n]||'';}
 var lastT=0;
 function draw(t){
- var dpr=Math.min(window.devicePixelRatio||1,2),w=cvs.clientWidth,h=cvs.clientHeight;if(cvs._w!==w||cvs._h!==h||cvs._d!==dpr){cvs._w=w;cvs._h=h;cvs._d=dpr;cvs.width=Math.round(w*dpr);cvs.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);
+ var dpr=Math.min(window.devicePixelRatio||1,LITE?1.25:2),w=cvs.clientWidth,h=cvs.clientHeight;if(cvs._w!==w||cvs._h!==h||cvs._d!==dpr){cvs._w=w;cvs._h=h;cvs._d=dpr;cvs.width=Math.round(w*dpr);cvs.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);
  var L=44,R=40,T=10,B=22,pw=w-L-R,ph=h-T-B,t0=winT0();ctx.clearRect(0,0,w,h);
  ctx.font='11px sans-serif';var line=col('--line'),mute=col('--mute'),acc=col('--acc'),blu=col('--blu');
  ctx.strokeStyle=line;ctx.fillStyle=mute;ctx.lineWidth=1;
@@ -1639,10 +1650,13 @@ function cursor(t){/* playhead via CSS-free redraw */
  draw();var g=cvs._g,x=g.L+g.pw*(manual?ms.t-winT0():t)/SP.T;ctx.strokeStyle=col('--ink');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,g.T);ctx.lineTo(x,g.T+g.ph);ctx.stroke();
 }
 /* ---------- playback ---------- */
+/* chat-head (floating window) lite mode: html.fw is set by the parent page while the intercom lives in the small overlay window */
+var LITE=document.documentElement.classList.contains('fw');
+window.__sprintLite=function(on){on=!!on;if(on===LITE)return;LITE=on;document.documentElement.classList.toggle('fw',on);try{cvs._d=0;if(!playing)frame(manual?ms.t:pt);}catch(e){}};
 var _lastDraw=0,_tuneHidden=false,_visCv=false,_visBody=true,_hidSnd=false;
 try{new IntersectionObserver(function(es){es.forEach(function(en){if(en.target===cvs)_visCv=en.isIntersecting;else _visBody=en.isIntersecting;});_tuneHidden=!(_visCv||_visBody);},{threshold:0}).observe(cvs);}catch(e){}
 try{new IntersectionObserver(function(es){_visBody=es[0].isIntersecting;_tuneHidden=!(_visCv||_visBody);},{threshold:0}).observe(document.body);}catch(e){}
-function maybeFrame(t,ts){if(!_lastDraw||ts-_lastDraw>=33){_lastDraw=ts;frame(t);}}
+function maybeFrame(t,ts){if(!_lastDraw||ts-_lastDraw>=(LITE?42:33)){_lastDraw=ts;frame(t);}}
 function tick(ts){
  if(!playing)return;if(document.hidden||_tuneHidden){last=0;if(!_hidSnd){_hidSnd=true;try{aud.stop();}catch(e){}}requestAnimationFrame(tick);return;}_hidSnd=false;if(!last)last=ts;var dt=Math.min(0.05,(ts-last)/1000);last=ts;
  if(cdE>=0){

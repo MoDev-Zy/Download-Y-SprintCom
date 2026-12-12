@@ -206,6 +206,7 @@ html.rtSaver *{animation:none!important;transition:none!important;backdrop-filte
   function applyKept(k, key, v, by, name) {
     if (name && by) names[by] = name;
     if (k === 'ph') { onPhoto(key, v, by); return; }
+    if (k === 'pi') { onInfo(key, v, by); return; }
     if (k === 'rg') { S.rg = v || null; paintRegroup(); }
     else if (k === 'role') { if (v && v.r) S.roles[key] = v.r; else delete S.roles[key]; }
     else if (k === 'stops') { S.stops = Array.isArray(v) ? v : []; paintStops(); }
@@ -220,14 +221,14 @@ html.rtSaver *{animation:none!important;transition:none!important;backdrop-filte
     S.rg = null; S.roles = {}; S.stops = []; S.evts = {}; S.rsvp = {}; S.stat = {};
     (cx || []).forEach(e => applyKept(e.k, e.key, e.v, e.by, e.name));
     paintRegroup(); paintStops(); paintEvents();
-    shareAvatar(); sharePhoto();
+    shareAvatar(); sharePhoto(); shareInfo();
     try { dismissed.clear(); EM = {}; emSig = ''; arrSig = ''; loadMem(true); } catch {}
   };
   window.clubEv = function (d) {
     if (!d || !d.k) return;
     const nm = d.name || nameOf(d.by);
     if (d.k === 'evm') { loadMem(true); const v = d.v || {}; if (v.kind === 'photo') toast('📷 ' + bare(nm) + ' nag-add ng photo sa ' + (v.t || 'event')); else if (v.kind === 'att') toast('✅ ' + bare(nm) + ' naka-attend sa ' + (v.t || 'event')); return; }
-    if (['rg', 'role', 'stops', 'evt', 'rsvp', 'stat', 'av', 'ph'].includes(d.k)) {
+    if (['rg', 'role', 'stops', 'evt', 'rsvp', 'stat', 'av', 'ph', 'pi'].includes(d.k)) {
       applyKept(d.k, d.key, d.v, d.by, d.name);
       if (d.k === 'rg' && d.v) { toast('🏁 ' + nm + ' set a regroup point'); beep(1, 660); speak(nm + ' ay nagtakda ng tagpuan'); }
       if (d.k === 'role' && d.v && d.v.r) toast(nm + ' is now ' + d.v.r);
@@ -942,45 +943,90 @@ html.rtSaver *{animation:none!important;transition:none!important;backdrop-filte
   pfStyle.textContent = `
 #pfS{position:fixed;inset:0;z-index:1290;display:none;align-items:flex-end;justify-content:center;background:#000b;backdrop-filter:blur(3px)}
 #pfS.on{display:flex}
-#pfS .sh{width:min(520px,100%);max-height:94vh;overflow:auto;background:var(--d1,#0d1433);color:var(--tx,#fff);border-radius:24px 24px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0008;animation:evUp .28s cubic-bezier(.2,.9,.3,1)}
-html[data-theme=light] #pfS .sh{background:#fff;color:#0b1b4d}
-#pfS .hd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -16px 12px;padding:14px 16px;background:linear-gradient(100deg,#e8112d,#0a3fd0);color:#fff;border-radius:24px 24px 0 0}
-#pfS .hd b{flex:1;font:800 17px var(--body)}
-#pfS .hd button{border:0;width:32px;height:32px;border-radius:50%;background:#fff3;color:#fff;font-size:18px;cursor:pointer}
-#pfS .top{display:flex;flex-direction:column;align-items:center;gap:10px}
-#pfS .big{position:relative;width:104px;height:104px;border-radius:50%;border:3px solid #e8112d;background:#fff;box-shadow:0 8px 24px #0006}
-#pfS .big>svg{width:100%;height:100%;display:block;border-radius:50%}
-#pfS .big i{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:#1a6bff;border:2px solid #fff;display:grid;place-items:center;font-style:normal;font-size:15px}
-#pfS .nmB{font:800 20px var(--body);text-align:center}
-#pfS .nmB small{display:block;font:600 13px var(--body);opacity:.7;margin-top:2px}
-#pfS .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
-#pfS .acts button,#pfS .btn2{border:1.5px solid #1a6bff;background:transparent;color:#4d8dff;border-radius:12px;padding:10px 6px;font:700 13.5px var(--body);cursor:pointer}
-html[data-theme=light] #pfS .acts button{color:#1a6bff}
-#pfS .acts button.red{border-color:#e8112d;color:#ff5468}
-#pfS .acts button.pri{background:#1a6bff;color:#fff}
-#pfS .acts button[hidden]{display:none}
-#pfS .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}
-#pfS .st div{background:#ffffff12;border-radius:12px;padding:8px 4px;text-align:center}
-html[data-theme=light] #pfS .st div{background:#0a3fd010}
-#pfS .st b{display:block;font:800 18px var(--body)}#pfS .st small{font:600 10.5px var(--body);letter-spacing:.05em;text-transform:uppercase;opacity:.7}
-#pfS h5{margin:18px 0 2px;font:800 12px var(--body);letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-#pfS label{display:block;margin:10px 0 0;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
-#pfS input,#pfS select,#pfS textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:11px 12px;border:1.5px solid #4d8dff44;border-radius:12px;background:transparent;color:inherit;font:600 15px var(--body);outline:0}
+#pfS .sh{position:relative;width:min(520px,100%);max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:var(--d1);color:var(--tx);border-radius:26px 26px 0 0;box-shadow:0 -12px 44px #0009;animation:evUp .28s cubic-bezier(.2,.9,.3,1)}
+#pfS .pf-hero{position:relative;height:104px;margin-bottom:58px}
+#pfS .pf-ban{position:absolute;inset:0;border-radius:26px 26px 0 0;background:linear-gradient(105deg,var(--pb) 0,var(--pa) 40%,#fff 40% 41.5%,var(--pr) 41.5%,var(--prd) 100%)}
+#pfS .pf-ban::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(105deg,#ffffff0f 0 2px,transparent 2px 14px)}
+#pfS .pf-hd{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 16px;color:#fff}
+#pfS .pf-hd b{flex:1;font:800 17px var(--body);text-shadow:0 1px 6px #0006}
+#pfS .pf-hd button{border:0;width:34px;height:34px;border-radius:50%;background:#0000004d;color:#fff;font-size:16px;cursor:pointer;backdrop-filter:blur(4px)}
+#pfS .big{position:absolute;left:50%;bottom:-52px;transform:translateX(-50%);z-index:1;width:104px;height:104px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--rg);box-shadow:0 0 0 5px var(--d1),var(--sh-2);cursor:pointer}
+#pfS .big>svg{width:100%;height:100%;display:block;border-radius:50%;background:#fff}
+#pfS .big i{position:absolute;right:-4px;bottom:0;width:34px;height:34px;border-radius:50%;background:var(--pa);border:3px solid var(--d1);display:grid;place-items:center;font-style:normal;font-size:15px}
+#pfS .pf-bd{padding:0 16px}
+#pfS .nmB{text-align:center}
+#pfS .nmB strong{display:block;font:800 22px var(--body);overflow-wrap:anywhere}
+#pfS .nmB small{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:3px 12px;border-radius:999px;background:var(--d2);border:1px solid var(--line);font:700 12.5px var(--body);color:var(--tx2)}
+#pfS .nmB .dot{width:8px;height:8px;border-radius:50%;background:var(--gr,#23c55e);box-shadow:0 0 0 3px color-mix(in srgb,var(--gr,#23c55e) 30%,transparent)}
+#pfS .pf-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+#pfS .pf-acts button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 9px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--d2);color:var(--tx);font:700 12.5px/1.2 var(--body);cursor:pointer;transition:border-color .18s,transform .12s}
+#pfS .pf-acts button b{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;font-size:18px;background:color-mix(in srgb,var(--pa) 22%,transparent)}
+#pfS .pf-acts button:hover{border-color:var(--pa)}
+#pfS .pf-acts button:active{transform:scale(.97)}
+#pfS .pf-acts button.pri{border-color:var(--pa);background:color-mix(in srgb,var(--pa) 14%,var(--d2))}
+#pfS .pf-acts button.pri b{background:var(--pa)}
+#pfS .pf-rmv{display:block;margin:8px auto 0;padding:6px 12px;border:0;background:none;color:var(--prl);font:700 13px var(--body);cursor:pointer}
+#pfS .pf-rmv[hidden]{display:none}
+#pfS .pf-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#pfS .pf-st div{padding:10px 6px;text-align:center;border-radius:var(--r-md);background:var(--d2);border:1px solid var(--line)}
+#pfS .pf-st b{display:block;font:800 18px var(--body)}
+#pfS .pf-st small{font:600 12px var(--body);color:var(--tx2)}
+#pfS .pf-sc{margin-top:14px;padding:14px;border-radius:var(--r-lg);background:var(--d2);border:1px solid var(--line)}
+#pfS .pf-sch{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#pfS .pf-sch i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;font-style:normal;font-size:18px;background:color-mix(in srgb,var(--pa) 24%,transparent)}
+#pfS .pf-sch b{display:block;font:800 15.5px var(--body)}
+#pfS .pf-sch small{display:block;font:500 12.5px var(--body);color:var(--tx2)}
+#pfS .pf-sc.em{border-color:color-mix(in srgb,var(--pr) 45%,var(--line));background:color-mix(in srgb,var(--pr) 8%,var(--d2))}
+#pfS .pf-sc.em .pf-sch i{background:color-mix(in srgb,var(--pr) 28%,transparent)}
+#pfS .pf-gr{display:grid;gap:12px}
+#pfS .pf-gr+.pf-gr,#pfS .pf-gr+.pf-f,#pfS .pf-f+.pf-gr,#pfS .pf-f+.pf-f{margin-top:12px}
+#pfS .pf-gr.c2{grid-template-columns:1fr 1fr}
+#pfS .pf-f{display:block;min-width:0}
+#pfS .pf-f .lb{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 5px;font:700 13px var(--body);color:var(--tx2)}
+#pfS .pf-f .cnt{font:600 11.5px var(--body);opacity:.85}
+#pfS input,#pfS select,#pfS textarea{display:block;width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:11px 13px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--d0);color:var(--tx);font:600 15.5px var(--body);outline:0;transition:border-color .18s,box-shadow .18s}
+html[data-theme=light] #pfS input,html[data-theme=light] #pfS select,html[data-theme=light] #pfS textarea{background:#fff}
+#pfS input::placeholder,#pfS textarea::placeholder{color:var(--tx2);opacity:.7;font-weight:500}
+#pfS input:focus,#pfS select:focus,#pfS textarea:focus{border-color:var(--pa);box-shadow:0 0 0 3px color-mix(in srgb,var(--pa) 30%,transparent)}
+#pfS textarea{resize:none;line-height:1.4}
 #pfS select option{color:#0b1b4d}
-#pfS input:focus,#pfS select:focus,#pfS textarea:focus{border-color:#1a6bff;box-shadow:0 0 0 3px #1a6bff33}
-#pfS textarea{resize:none}
-#pfS .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#pfS .hint{margin:6px 2px 0;font:500 12px var(--body);opacity:.7}
-#pfS .chk{display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;font:600 13.5px var(--body);letter-spacing:0;text-transform:none;opacity:1}
-#pfS .chk input{width:20px;height:20px;margin:1px 0 0;flex:none}
-#pfS .go{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:#1a6bff;color:#fff;font:800 16px var(--body);cursor:pointer}
-#pfS .go:active{transform:scale(.98)}
-.rdd button.rdd-pf{margin-bottom:2px;background:linear-gradient(135deg,#0b3dd633,#e4102d22);border:1px solid #0b3dd655}
-.rdd button.rdd-pf .pfa{width:42px;height:42px;flex:none;border-radius:50%;overflow:hidden;border:2px solid #e8112d;background:#fff;display:block}
-.rdd button.rdd-pf .pfa svg{width:100%;height:100%;display:block}
+#pfS .plt{text-transform:uppercase;letter-spacing:.08em}
+#pfS .pf-tg{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:var(--r-md);background:var(--d0);border:1.5px solid var(--line);cursor:pointer}
+html[data-theme=light] #pfS .pf-tg{background:#fff}
+#pfS .pf-tg span{flex:1;font:600 13.5px/1.35 var(--body)}
+#pfS .pf-tg input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:46px;height:28px;min-height:0;padding:0;border:0;border-radius:999px;background:var(--d3);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;transition:background .2s}
+#pfS .pf-tg input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+#pfS .pf-tg input:checked{background:var(--gr,#23c55e);box-shadow:none}
+#pfS .pf-tg input:checked::after{transform:translateX(18px)}
+#pfS .pf-note{display:flex;gap:8px;align-items:flex-start;margin:10px 2px 0;font:500 12.5px/1.4 var(--body);color:var(--tx2)}
+#pfS .pf-note::before{content:"🔒";flex:none}
+#pfS .pf-ft{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;margin-top:16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--d1);border-top:1px solid var(--line)}
+#pfS .pf-ft button{min-height:48px;border-radius:var(--r-md);font:800 16px var(--body);cursor:pointer;transition:transform .12s}
+#pfS .pf-ft button:active{transform:scale(.98)}
+#pfS .pf-cancel{flex:0 0 auto;padding:0 20px;border:1.5px solid var(--line);background:transparent;color:var(--tx)}
+#pfS .pf-save{flex:1;border:0;background:var(--bg2);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--pa) 40%,transparent)}
+#pfS button:focus-visible,#pfS .big:focus-visible{outline:2px solid var(--pl);outline-offset:2px}
+@media (max-width:359px){#pfS .pf-gr.c2{grid-template-columns:1fr}#pfS .pf-hero{height:92px}}
+@media (prefers-reduced-motion:reduce){#pfS .sh{animation:none}#pfS *{transition:none!important}}
+.rdd button.rdd-pf{margin-bottom:2px;padding:10px 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--pb) 26%,transparent),color-mix(in srgb,var(--pr) 18%,transparent));border:1px solid color-mix(in srgb,var(--pa) 45%,var(--line))}
+.rdd button.rdd-pf:hover{background:linear-gradient(135deg,color-mix(in srgb,var(--pb) 38%,transparent),color-mix(in srgb,var(--pr) 28%,transparent))}
+.rdd button.rdd-pf .pfa{width:48px;height:48px;flex:none;box-sizing:border-box;padding:2px;border-radius:50%;overflow:hidden;background:var(--rg);box-shadow:0 0 0 2px var(--d1);display:block}
+.rdd button.rdd-pf .pfa svg{width:100%;height:100%;display:block;border-radius:50%;background:#fff}
 .rdd button.rdd-pf .pft{display:block;min-width:0;flex:1}
 .rdd button.rdd-pf .pft strong{display:block;font:800 16px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rdd button.rdd-pf em{font-style:normal;opacity:.7;font-size:20px}`;
+.rdd button.rdd-pf .pft small{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;white-space:nowrap}
+.rdd button.rdd-pf .pfg{padding:1px 7px;border-radius:999px;background:var(--d0);border:1px solid var(--line);font:700 11.5px var(--body);color:var(--tx)}
+.rdd button.rdd-pf em{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--d3);font-style:normal;font-size:18px;line-height:1}
+#pfS .pf-vb{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:999px;background:#12b76a;color:#fff;font:800 10.5px var(--body);letter-spacing:.3px;vertical-align:middle}
+#pfS .pf-acc{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--r-md);background:var(--d2);border:1px solid var(--line)}
+#pfS .pf-acc.ok{border-color:#12b76a88;background:color-mix(in srgb,#12b76a 12%,var(--d2))}
+#pfS .pf-acc .ai{font-size:22px;flex:none}
+#pfS .pf-acc .at{flex:1;min-width:0}
+#pfS .pf-acc .at b{display:block;font:800 14px var(--body)}
+#pfS .pf-acc .at small{display:block;margin-top:2px;font:500 12px/1.35 var(--body);color:var(--tx2)}
+#pfS .pf-acc button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:var(--r-md);background:var(--bg2);color:#fff;font:800 13.5px var(--body);cursor:pointer}
+#pfS .pf-acc button[disabled]{opacity:.6}
+`;
   document.head.appendChild(pfStyle);
 
   const pfS = h('div', { id: 'pfS' }); document.body.appendChild(pfS);
@@ -989,64 +1035,152 @@ html[data-theme=light] #pfS .st div{background:#0a3fd010}
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pfS.classList.contains('on')) closePf(); });
   const bareName = () => bare((nmIn() && nmIn().value.trim()) || (me && me.name) || '') || 'Rider';
 
+  const isVer = () => !!(window.ysAcc && window.ysAcc.verified());
   function openProfile() {
     pfS.replaceChildren();
     const tagNow = () => (typeof TG !== 'undefined' && TG.value) || '0001';
-    const big = h('div', { class: 'big' }), nmB = h('div', { class: 'nmB' });
-    const paint = () => { big.innerHTML = avatar(mineKey()); big.append(h('i', null, '📷')); nmB.replaceChildren(bareName(), h('small', null, '#' + tagNow() + (inRoom() ? ' · in room ' + ((typeof room !== 'undefined' && room) || '') : ''))); rm.hidden = !MYPH; };
+    const big = h('div', { class: 'big', role: 'button', tabindex: '0', 'aria-label': 'Change profile photo' }), nmB = h('div', { class: 'nmB' });
+    const paint = () => { big.innerHTML = avatar(mineKey()); big.append(h('i', null, '📷')); nmB.replaceChildren(h('strong', null, bareName(), isVer() ? h('span', { class: 'pf-vb' }, '✓ VERIFIED') : null), h('small', null, inRoom() ? h('span', { class: 'dot' }) : null, '#' + tagNow() + (inRoom() ? ' · in room ' + ((typeof room !== 'undefined' && room) || '') : ''))); rm.hidden = !MYPH; };
     window.pfPaint = () => { if (pfS.classList.contains('on')) paint(); };
     const mkFile = cap => { const f = h('input', { type: 'file', accept: 'image/*', style: 'display:none' }); if (cap) f.setAttribute('capture', 'user');
       f.onchange = async () => { const file = f.files && f.files[0]; f.value = ''; if (!file) return;
         try { setPhoto(await cropPhoto(file)); toast(inRoom() ? '📷 Profile photo updated' : '📷 Photo saved. Shared once you join a room'); } catch (er) { toast(er && er.message === 'big' ? 'That photo is too detailed. Try another one' : 'Could not read that image'); } };
       return f; };
     const fGal = mkFile(false), fCam = mkFile(true);
-    const rm = h('button', { type: 'button', class: 'red', onclick: () => { setPhoto(''); toast('Photo removed'); } }, '🗑 Remove photo');
-    const acts = h('div', { class: 'acts' },
-      h('button', { type: 'button', class: 'pri', onclick: () => fGal.click() }, '🖼 Choose from gallery'),
-      h('button', { type: 'button', onclick: () => fCam.click() }, '📷 Take a photo'),
-      h('button', { type: 'button', onclick: () => { closePf(); try { apOpen(); } catch {} } }, '🏍 Rider avatars'), rm, fGal, fCam);
+    const rm = h('button', { type: 'button', class: 'pf-rmv', onclick: () => { setPhoto(''); toast('Photo removed'); } }, '🗑 Remove photo');
+    const tile = (ico, txt, fn, cls) => h('button', { type: 'button', class: cls || '', onclick: fn }, h('b', null, ico), txt);
+    const acts = h('div', { class: 'pf-acts' },
+      tile('🖼', 'Gallery', () => fGal.click(), 'pri'),
+      tile('📷', 'Camera', () => fCam.click()),
+      tile('🏍', 'Avatars', () => { closePf(); try { apOpen(); } catch {} }), fGal, fCam);
     big.onclick = () => fGal.click();
+    big.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fGal.click(); } };
 
     const nm = h('input', { maxlength: 16, value: (nmIn() && nmIn().value.trim()) || '', placeholder: 'Your name', autocomplete: 'off' });
     const tg = h('select'); tg.innerHTML = TG.innerHTML; tg.value = tagNow();
-    const bike = h('input', { maxlength: 40, value: PF.bike, placeholder: 'e.g. Yamaha Aerox 155' }), plate = h('input', { maxlength: 12, value: PF.plate, placeholder: 'ABC 1234', autocapitalize: 'characters' }), club = h('input', { maxlength: 40, value: PF.club, placeholder: 'Club / team' });
+    const bike = h('input', { maxlength: 40, value: PF.bike, placeholder: 'e.g. Yamaha Aerox 155' }), plate = h('input', { class: 'plt', maxlength: 12, value: PF.plate, placeholder: 'ABC 1234', autocapitalize: 'characters' }), club = h('input', { maxlength: 40, value: PF.club, placeholder: 'Club / team' });
     const bio = h('textarea', { rows: 2, maxlength: 140, placeholder: 'Short intro: where you ride, favorite routes…' }); bio.value = PF.bio;
+    const cnt = h('span', { class: 'cnt' }, bio.value.length + '/140'); bio.oninput = () => { cnt.textContent = bio.value.length + '/140'; };
     const blood = h('select'); ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].forEach(v => blood.append(h('option', { value: v }, v || 'Not set'))); blood.value = PF.blood;
     const ecN = h('input', { maxlength: 40, value: PF.ecN, placeholder: 'Contact person' }), ecP = h('input', { type: 'tel', maxlength: 20, value: PF.ecP, placeholder: '09xx xxx xxxx', inputmode: 'tel' });
     const med = h('textarea', { rows: 2, maxlength: 120, placeholder: 'Allergies, conditions, medicines…' }); med.value = PF.med;
     const sosCb = h('input', { type: 'checkbox' }); sosCb.checked = !!PF.sosInfo;
     const km = Math.round(ST.km * 10) / 10;
-    const save = h('button', { class: 'go', type: 'button', onclick: () => {
+    const save = h('button', { class: 'pf-save', type: 'button', onclick: () => {
       const n = nm.value.trim().slice(0, 16);
       if (!n) { nm.focus(); return toast('Enter your name'); }
       Object.assign(PF, { bike: bike.value.trim(), plate: plate.value.trim().toUpperCase(), club: club.value.trim(), bio: bio.value.trim(), blood: blood.value, ecN: ecN.value.trim(), ecP: ecP.value.trim(), med: med.value.trim(), sosInfo: sosCb.checked });
-      LS.set('profile', PF);
+      LS.set('profile', PF); shareInfo();
       const nameChanged = n !== ((nmIn() && nmIn().value.trim()) || '') || tg.value !== tagNow();
       if (nmIn()) nmIn().value = n; TG.value = tg.value;
       try { localStorage.setItem('sprint_name', n); localStorage.setItem('sprint_tag', TG.value); } catch {}
       refreshFaces(); closePf();
       toast(nameChanged && inRoom() ? '✅ Saved. New name/number applies when you rejoin' : '✅ Profile saved');
     } }, 'Save profile');
+    const fld = (lab, el, extra) => h('label', { class: 'pf-f' }, h('span', { class: 'lb' }, lab, extra), el);
+    const gr = (c2, ...k) => h('div', { class: 'pf-gr' + (c2 ? ' c2' : '') }, ...k);
+    const sec = (ico, title, sub, cls, ...k) => h('section', { class: 'pf-sc' + (cls ? ' ' + cls : '') }, h('div', { class: 'pf-sch' }, h('i', null, ico), h('div', null, h('b', null, title), h('small', null, sub))), ...k);
+    const stat = (v, l) => h('div', null, h('b', null, v), h('small', null, l));
+    // ---- rider account: shows verified status; tap Sync to pull the account into this profile ----
+    const accBox = h('div', { class: 'pf-acc' });
+    const paintAcc = () => {
+      const A = window.ysAcc, a = A && A.me();
+      accBox.className = 'pf-acc' + (A && A.verified() ? ' ok' : '');
+      let ico = '🪪', t = 'Rider account', sub = 'Log in to get your verified badge', btn = '🔐 Log in', fn = () => { if (A) A.login(); else toast('Account login is not ready yet'); };
+      if (a) {
+        const ver = A.verified();
+        ico = ver ? '✅' : '⏳'; t = ver ? 'Verified rider' : 'Waiting for approval';
+        sub = (a.nickname || a.name) + ' · ' + a.id + (ver ? '' : ' · the admin has not approved yet');
+        btn = '🔄 Sync'; fn = doSync;
+      }
+      const b = h('button', { type: 'button', onclick: fn }, btn);
+      accBox.replaceChildren(h('span', { class: 'ai' }, ico), h('span', { class: 'at' }, h('b', null, t), h('small', null, sub)), b);
+    };
+    // logged in: profile mirrors the account (what was filled at registration) and those boxes are locked
+    const LOCK = () => [nm, bike, plate, club, blood, ecN, ecP];
+    const applyAcc = r => {
+      if (!r) { LOCK().forEach(e => { e.disabled = false; }); return; }
+      nm.value = String(r.nickname || r.name || nm.value).trim().slice(0, 16);
+      bike.value = (r.bike || '').slice(0, 40); plate.value = (r.plate || '').slice(0, 12).toUpperCase(); club.value = (r.chapter || '').slice(0, 40);
+      blood.value = r.blood || ''; ecN.value = (r.ecName || '').slice(0, 40); ecP.value = (r.ecMobile || '').slice(0, 20);
+      LOCK().forEach(e => { e.disabled = true; });
+      Object.assign(PF, { bike: bike.value.trim(), plate: plate.value.trim().toUpperCase(), club: club.value.trim(), blood: blood.value, ecN: ecN.value.trim(), ecP: ecP.value.trim() });
+      LS.set('profile', PF); shareInfo();
+    };
+    const doSync = async () => {
+      const A = window.ysAcc; if (!A) return;
+      const b = accBox.querySelector('button'); if (b) { b.disabled = true; b.textContent = 'Syncing…'; }
+      const r = await A.sync();
+      if (r === undefined) { paintAcc(); return toast('No connection. Try again'); }
+      if (!r) { paintAcc(); return toast('Session expired. Please log in again'); }
+      applyAcc(r);
+      LS.set('profile', PF); shareInfo(); paint(); paintAcc();
+      toast(r.verified ? '✅ Synced. You are a verified rider' : '🔄 Synced. Still waiting for admin approval');
+    };
+    const onAcc = () => { if (!pfS.classList.contains('on')) { window.removeEventListener('ysacc:change', onAcc); return; } applyAcc(window.ysAcc && window.ysAcc.me()); paint(); paintAcc(); };
+    window.addEventListener('ysacc:change', onAcc);
+    if (window.ysAcc && window.ysAcc.me()) window.ysAcc.sync();   // refresh status quietly when the profile opens
+    paintAcc();
     pfS.append(h('div', { class: 'sh', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'My profile' },
-      h('div', { class: 'hd' }, h('b', null, '👤 My profile'), h('button', { type: 'button', 'aria-label': 'Close', onclick: closePf }, '✕')),
-      h('div', { class: 'top' }, big, nmB, acts),
-      h('div', { class: 'st' }, h('div', null, h('b', null, km + ' km'), h('small', null, 'Distance')), h('div', null, h('b', null, String(ST.rides)), h('small', null, 'Rides')), h('div', null, h('b', null, ST.top + ' kph'), h('small', null, 'Top speed'))),
-      h('h5', null, 'Rider'),
-      h('div', { class: 'r2' }, h('label', null, 'Name', nm), h('label', null, 'Rider number', tg)),
-      h('p', { class: 'hint' }, 'Your photo is shown to everyone in the room. Name and number apply the next time you join.'),
-      h('label', null, 'About me', bio),
-      h('h5', null, 'Motorcycle'),
-      h('label', null, 'Bike', bike), h('div', { class: 'r2' }, h('label', null, 'Plate no.', plate), h('label', null, 'Club / team', club)),
-      h('h5', null, 'Emergency info'),
-      h('div', { class: 'r2' }, h('label', null, 'Blood type', blood), h('label', null, 'Contact number', ecP)),
-      h('label', null, 'Contact person', ecN), h('label', null, 'Medical notes', med),
-      h('label', { class: 'chk' }, sosCb, h('span', null, 'Include blood type & emergency contact when I send an SOS')),
-      h('p', { class: 'hint' }, 'Bike, plate, emergency details and notes stay on this phone. Only your photo is shared with the room.'),
-      save));
+      h('div', { class: 'pf-hero' }, h('div', { class: 'pf-ban' }),
+        h('div', { class: 'pf-hd' }, h('b', null, 'My profile'), h('button', { type: 'button', 'aria-label': 'Close', onclick: closePf }, '✕')), big),
+      h('div', { class: 'pf-bd' },
+        nmB, acts, rm,
+        h('div', { class: 'pf-st' }, stat(km + ' km', 'Distance'), stat(String(ST.rides), 'Rides'), stat(ST.top + ' kph', 'Top speed')),
+        accBox,
+        sec('👤', 'Rider', 'Your name and number in the room', '',
+          gr(true, fld('Name', nm), fld('Rider number', tg)),
+          fld('About me', bio, cnt),
+          h('p', { class: 'pf-note' }, 'Your photo is shown to everyone in the room. Name and number apply the next time you join. When logged in, your details come from your rider account.')),
+        sec('🏍', 'Motorcycle', 'Your bike and riding group', '',
+          fld('Bike', bike), gr(true, fld('Plate no.', plate), fld('Club / team', club))),
+        sec('🚑', 'Emergency info', 'Shared only when you send an SOS', 'em',
+          gr(true, fld('Blood type', blood), fld('Contact number', ecP)),
+          fld('Contact person', ecN), fld('Medical notes', med),
+          h('label', { class: 'pf-tg' }, h('span', null, 'Include blood type & emergency contact when I send an SOS'), sosCb),
+          h('p', { class: 'pf-note' }, 'Your photo, bike, club and About me are shown to riders in the room. Plate number, emergency details and medical notes stay on this phone.'))),
+      h('div', { class: 'pf-ft' }, h('button', { class: 'pf-cancel', type: 'button', onclick: closePf }, 'Cancel'), save)));
+    applyAcc(window.ysAcc && window.ysAcc.me());
     paint(); pfS.classList.add('on');
   }
   window.openProfile = openProfile;
-  window.__rtProfile = () => ({ name: bareName(), tag: (typeof TG !== 'undefined' && TG.value) || '', key: mineKey() });
+  window.__rtProfile = () => ({ name: bareName(), tag: (typeof TG !== 'undefined' && TG.value) || '', key: mineKey(), verified: isVer() });
+
+  // ---------- other riders' profile: tap their card ----------
+  const INFO = {};                                          // sender id -> { b: bike, c: club, o: about }
+  function shareInfo() {
+    if (!inRoom() || !me || !me.name) return;
+    const v = { b: PF.bike, c: PF.club, o: PF.bio };
+    X('pi', (v.b || v.c || v.o) ? v : null, true, me.id);
+  }
+  function onInfo(key, v, by) {
+    const id = by || key; if (!id) return;
+    if (v && typeof v === 'object') { const s = (x, n) => typeof x === 'string' ? x.slice(0, n) : ''; INFO[id] = { b: s(v.b, 40), c: s(v.c, 40), o: s(v.o, 140) }; }
+    else delete INFO[id];
+  }
+  const rvStyle = document.createElement('style');
+  rvStyle.textContent = '#pfS .rv-l{display:grid;gap:10px;margin:14px 0 0}#pfS .rv-l>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--d2)}#pfS .rv-l small{font:700 11.5px var(--body);color:var(--tx2);text-transform:uppercase;letter-spacing:.04em}#pfS .rv-l b{font:600 15px/1.4 var(--body);color:var(--tx);overflow-wrap:anywhere;white-space:pre-wrap}#pfS .rv-e{margin:14px 2px 0;font:500 13px/1.4 var(--body);color:var(--tx2)}';
+  document.head.appendChild(rvStyle);
+  function openRider(id, opt) {
+    if (!me || id === me.id) { openProfile(); return; }
+    const off = !!(opt && opt.off), nm = (opt && opt.name) || nameOf(id), I = INFO[id] || {}, card = typeof cards !== 'undefined' && cards.get(id), inf = (window.__rtInfo && window.__rtInfo(id)) || {};
+    const tag = (String(nm).match(/^#(\d+)/) || [])[1] || '';
+    const big = h('div', { class: 'big' }); big.innerHTML = avatar(nm);
+    const kph = off ? '—' : card && card._kp ? card._kp.textContent : '0', st = off ? 'Offline' : card && card._st ? card._st.textContent : '';
+    const ago = (() => { if (!off || !opt.t) return ''; const m = Math.max(1, Math.round((Date.now() - opt.t) / 60000)); return m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; })();
+    const row = (lab, val) => val ? h('div', null, h('small', null, lab), h('b', null, val)) : null;
+    const list = [row('Last seen', ago), row('Bike', I.b), row('Club / team', I.c), row('About', I.o)].filter(Boolean);
+    pfS.replaceChildren(h('div', { class: 'sh', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Rider profile' },
+      h('div', { class: 'pf-hero' }, h('div', { class: 'pf-ban' }),
+        h('div', { class: 'pf-hd' }, h('b', null, 'Rider profile'), h('button', { type: 'button', 'aria-label': 'Close', onclick: closePf }, '✕')), big),
+      h('div', { class: 'pf-bd' },
+        h('div', { class: 'nmB' }, h('strong', null, bare(nm) || 'Rider'), h('small', null, tag ? '#' + tag : '', inf.role ? ' · ' + inf.role : '')),
+        h('div', { class: 'pf-st' }, h('div', null, h('b', null, off ? kph : kph + ' kph'), h('small', null, 'Speed')), h('div', null, h('b', null, st || '—'), h('small', null, 'Status'))),
+        list.length ? h('div', { class: 'rv-l' }, ...list) : h('p', { class: 'rv-e' }, 'This rider has not added bike or club details yet.')),
+      h('div', { class: 'pf-ft' }, h('button', { class: 'pf-cancel', type: 'button', style: 'flex:1', onclick: closePf }, 'Close'))));
+    pfS.classList.add('on');
+  }
+  window.openRider = openRider;
   window.__rtSosInfo = () => PF.sosInfo ? ((PF.blood ? '🩸 ' + PF.blood : '') + (PF.ecP ? (PF.blood ? ' · ' : '') + '☎ ' + (PF.ecN ? PF.ecN + ' ' : '') + PF.ecP : '') + (PF.med ? ' · ' + PF.med : '')).slice(0, 120) : '';
 
   // ---------- lifecycle ----------

@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
         if (web == null || root == null || web.getParent() == root) return;
         detachWeb();
         if (web.getContext() instanceof MutableContextWrapper) ((MutableContextWrapper) web.getContext()).setBaseContext(this);
+        web.setScaleX(1f); web.setScaleY(1f);          // the floating window shows the page zoomed out; the full app is always 100%
         root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
     }
 
@@ -346,7 +347,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean canAutoFloat(boolean launcherStart) {
-        return launcherStart && Settings.canDrawOverlays(this)
+        return false && launcherStart && Settings.canDrawOverlays(this)   // chat-head floating window removed: always normal full screen
             && (has(Manifest.permission.RECORD_AUDIO) || has(Manifest.permission.ACCESS_FINE_LOCATION));
     }
 
